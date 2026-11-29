@@ -8,19 +8,19 @@ wie es später an den Strip geht.
 
 ![Kellerlicht](docs/screenshot.png)
 
-## Fertige App herunterladen
+## Windows-Version
 
-Unter [Actions](https://github.com/LeonardPertsch/kellerlicht/actions) baut GitHub bei jedem Push
-automatisch eine Windows- und eine Mac-Version (Artefakt `kellerlicht-Windows` bzw. `kellerlicht-macOS`).
-Bei einem Versions-Tag (`v0.2.0` …) landen sie zusätzlich unter
-[Releases](https://github.com/LeonardPertsch/kellerlicht/releases).
+Auf einem Windows-Rechner mit [Node.js](https://nodejs.org) (20 oder neuer):
 
-- **Windows:** `Kellerlicht-Setup-….exe` installiert die App für deinen Benutzer und legt Startmenü- und
-  Desktop-Verknüpfung an. `Kellerlicht-…-portable.exe` läuft ohne Installation.
-- **Mac:** `.dmg` öffnen und Kellerlicht in Programme ziehen.
+```bash
+npm install
+npm run dist:win
+```
 
+Danach liegen in `release/` zwei Dateien: `Kellerlicht-Setup-….exe` installiert die App für deinen
+Benutzer (mit Startmenü- und Desktop-Verknüpfung), `Kellerlicht-…-portable.exe` läuft ohne Installation.
 Die App ist nicht signiert: Windows SmartScreen fragt beim ersten Start („Weitere Informationen“ →
-„Trotzdem ausführen“), macOS ebenso (Rechtsklick → Öffnen).
+„Trotzdem ausführen“). Den Windows-Build kann man auch auf dem Mac erzeugen (gleicher Befehl).
 
 ## Aus dem Quellcode starten
 
@@ -138,8 +138,7 @@ in `effects/index.ts` eintragen und die ID in `types.ts` ergänzen – das Pad e
   DJ-Tisch und 300 LEDs wird gerendert, Typecheck und alle 24 Tests grün.
 - **Oberfläche im Browser (Chromium) bei 1280 × 770:** Presets, Effekte, eigene Looks, Masterfarbe,
   BPM-Eingabe, 3D an/aus – nichts wird abgeschnitten, 60 fps. Bedient mit Maus, nicht per Touchscreen.
-- **Windows:** Tests, Typecheck und der Bau von Installer und portabler .exe laufen automatisch auf
-  einem Windows-Rechner von GitHub (siehe Actions). Die gebaute App selbst wurde noch nicht auf einem
-  echten Windows-Gerät mit Touchscreen ausprobiert.
+- **Windows:** Installer und portable .exe werden fehlerfrei gebaut (auf dem Mac erzeugt). Die App
+  selbst wurde noch nicht auf einem echten Windows-Gerät mit Touchscreen gestartet.
 - Nicht automatisch prüfbar: ob die Effekte hörbar auf dem Beat eines laufenden Songs liegen –
   die Clock selbst ist per Test driftfrei.
