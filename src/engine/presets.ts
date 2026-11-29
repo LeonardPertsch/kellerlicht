@@ -1,0 +1,355 @@
+import { makeLayer as L } from './layers';
+import type { Scene } from './types';
+
+/**
+ * 48 fertige Looks, gestaltet in Rot (die Masterfarbe dreht sie in jede andere Farbe).
+ * Je 16: ruhig, Party, Beauty (weiche Wellen mit Akzentfarben).
+ * Presets bleiben immer unverändert: laden, anpassen und unter „Eigene“ speichern.
+ */
+export function builtinScenes(): Scene[] {
+  return [
+    // ---------- ruhig ----------
+    {
+      name: 'Neon Bar',
+      layers: [
+        L('solid', { color: '#ff0a0a', intensity: 0.7 }),
+        L('wave', { color: '#ff2a2a', division: 16, size: 0.05, intensity: 0.3, blend: 'add' }),
+      ],
+    },
+    {
+      name: 'Glut',
+      layers: [
+        L('fire', { color: '#ff2400', color2: '#2a0000', division: 4, size: 0.5 }),
+        L('sparkle', { color: '#ff6a20', division: 2, size: 0.12, intensity: 0.7 }),
+      ],
+    },
+    {
+      name: 'Lava',
+      layers: [
+        L('gradient', { color: '#4a0000', color2: '#ff2a00', division: 16, size: 0.35 }),
+        L('wave', { color: '#ff5000', division: 8, size: 0.15, intensity: 0.35, blend: 'add' }),
+      ],
+    },
+    {
+      name: 'Atem',
+      layers: [
+        L('breathe', { color: '#ff0000', division: 8, size: 0.85 }),
+        L('sparkle', { color: '#ff2000', division: 4, size: 0.06, intensity: 0.5 }),
+      ],
+    },
+    {
+      name: 'Tiefrot',
+      layers: [
+        L('gradient', { color: '#160000', color2: '#900000', division: 16, size: 0.1 }),
+        L('comet', { color: '#ff0000', division: 16, size: 0.8, intensity: 0.8 }),
+      ],
+    },
+    {
+      name: 'Herzschlag',
+      layers: [
+        L('solid', { color: '#ff0000', intensity: 0.07 }),
+        L('heartbeat', { color: '#ff0000', division: 2, size: 0.35, intensity: 0.9 }),
+        L('fill', { color: '#b00000', division: 16, direction: 'out', intensity: 0.35, blend: 'add' }),
+      ],
+    },
+    {
+      name: 'Funkenregen',
+      layers: [
+        L('solid', { color: '#1a0000' }),
+        L('sparkle', { color: '#ff2a00', division: 1, size: 0.45 }),
+        L('sparkle', { color: '#ffc8b0', division: 2, size: 0.04, intensity: 0.8 }),
+      ],
+    },
+    {
+      name: 'Komet',
+      layers: [
+        L('solid', { color: '#ff0000', intensity: 0.05 }),
+        L('comet', { color: '#ff0000', division: 4, size: 0.45 }),
+        L('comet', { color: '#ff3000', division: 8, size: 0.25, direction: 'rev', intensity: 0.8, blend: 'add' }),
+      ],
+    },
+    {
+      name: 'Kerze',
+      layers: [
+        L('fire', { color: '#ff3a00', color2: '#200000', division: 8, size: 0.3, intensity: 0.6 }),
+        L('sparkle', { color: '#ff8a40', division: 8, size: 0.03, intensity: 0.5 }),
+      ],
+    },
+    {
+      name: 'Abendrot',
+      layers: [L('gradient', { color: '#600000', color2: '#ff5a00', division: 16, size: 0.15 })],
+    },
+    {
+      name: 'Nebel',
+      layers: [
+        L('wave', { color: '#800000', division: 16, size: 0.05 }),
+        L('wave', { color: '#ff1a1a', division: 16, size: 0.2, direction: 'rev', intensity: 0.4, blend: 'add' }),
+      ],
+    },
+    {
+      name: 'Glühwurm',
+      layers: [
+        L('solid', { color: '#0a0000' }),
+        L('sparkle', { color: '#ff3000', division: 4, size: 0.08 }),
+        L('sparkle', { color: '#ffc8b0', division: 8, size: 0.02, intensity: 0.6 }),
+      ],
+    },
+    {
+      name: 'Gezeiten',
+      layers: [
+        L('solid', { color: '#200000' }),
+        L('fill', { color: '#ff0000', division: 16, direction: 'out', intensity: 0.8 }),
+      ],
+    },
+    {
+      name: 'Pulsader',
+      layers: [
+        L('solid', { color: '#2a0000' }),
+        L('comet', { color: '#ff0000', division: 2, size: 0.3, intensity: 0.7 }),
+      ],
+    },
+    {
+      name: 'Dämmerung',
+      layers: [
+        L('breathe', { color: '#ff0000', division: 16, size: 0.5, intensity: 0.6 }),
+        L('wave', { color: '#ff4000', division: 16, size: 0.1, intensity: 0.3, blend: 'add' }),
+      ],
+    },
+    {
+      name: 'Glimmen',
+      layers: [
+        L('solid', { color: '#ff0000', intensity: 0.25 }),
+        L('sparkle', { color: '#ff0000', division: 2, size: 0.3, intensity: 0.5 }),
+      ],
+    },
+    // ---------- Party ----------
+    {
+      name: 'Scanner',
+      layers: [
+        L('solid', { color: '#500000', intensity: 0.3 }),
+        L('scanner', { color: '#ff0000', division: 2, size: 0.12 }),
+        L('scanner', { color: '#ff2000', division: 2, size: 0.4, intensity: 0.35, blend: 'add' }),
+      ],
+    },
+    {
+      name: 'Doppel-Lauf',
+      layers: [
+        L('solid', { color: '#ff0000', intensity: 0.05 }),
+        L('runner', { color: '#ff0000', division: 2, size: 0.12 }),
+        L('runner', { color: '#ff3a00', division: 2, size: 0.12, direction: 'rev', blend: 'add' }),
+      ],
+    },
+    {
+      name: 'Puls Mitte',
+      layers: [
+        L('solid', { color: '#ff0000', intensity: 0.06 }),
+        L('fill', { color: '#ff0000', division: 4, direction: 'out' }),
+        L('beatflash', { color: '#ff0000', division: 1, size: 0.2, intensity: 0.4 }),
+      ],
+    },
+    {
+      name: 'Rote Welle',
+      layers: [
+        L('solid', { color: '#200000' }),
+        L('wave', { color: '#ff0000', division: 4, size: 0.3 }),
+        L('wave', { color: '#ff0060', division: 8, size: 0.15, direction: 'rev', intensity: 0.6, blend: 'add' }),
+      ],
+    },
+    {
+      name: 'Chase 1/8',
+      layers: [
+        L('solid', { color: '#ff0000', intensity: 0.1 }),
+        L('chase', { color: '#ff0000', division: 0.5, size: 0.15 }),
+        L('beatflash', { color: '#ff0000', division: 4, size: 0.5, intensity: 0.6 }),
+      ],
+    },
+    {
+      name: 'Gewitter',
+      layers: [
+        L('solid', { color: '#ff0000', intensity: 0.04 }),
+        L('segments', { color: '#ff0000', division: 0.5, size: 0.5 }),
+        L('beatflash', { color: '#ff4040', division: 4, size: 0.3, intensity: 0.5 }),
+      ],
+    },
+    {
+      name: 'Rave Rot',
+      layers: [
+        L('breathe', { color: '#ff0000', division: 8, size: 0.6, intensity: 0.3 }),
+        L('chase', { color: '#ff0000', division: 0.5, size: 0.2 }),
+        L('segments', { color: '#ff2a2a', division: 1, size: 0.35, intensity: 0.7 }),
+        L('beatflash', { color: '#ff0000', division: 4, size: 0.5 }),
+      ],
+    },
+    {
+      name: 'Drop',
+      layers: [
+        L('fill', { color: '#ff0000', division: 4, direction: 'out' }),
+        L('strobe', { color: '#ff1a1a', division: 0.5, intensity: 0.9 }),
+      ],
+    },
+    {
+      name: 'Stroboskop',
+      layers: [
+        L('solid', { color: '#ff0000', intensity: 0.05 }),
+        L('strobe', { color: '#ff0000', division: 0.25, intensity: 0.9 }),
+      ],
+    },
+    {
+      name: 'Ping-Pong',
+      layers: [
+        L('scanner', { color: '#ff0000', division: 1, size: 0.08 }),
+        L('scanner', { color: '#ff3000', division: 1, size: 0.08, direction: 'rev', blend: 'add' }),
+      ],
+    },
+    {
+      name: 'Lauffeuer',
+      layers: [
+        L('fire', { color: '#ff2400', color2: '#200000', division: 2, size: 0.6 }),
+        L('runner', { color: '#ff6000', division: 1, size: 0.15, blend: 'add' }),
+      ],
+    },
+    {
+      name: 'Bassdrum',
+      layers: [
+        L('beatflash', { color: '#ff0000', division: 1, size: 0.25 }),
+        L('fill', { color: '#ff0000', division: 1, direction: 'out', intensity: 0.6, blend: 'add' }),
+      ],
+    },
+    {
+      name: 'Treppe',
+      layers: [
+        L('fill', { color: '#ff0000', division: 2 }),
+        L('chase', { color: '#ff3a3a', division: 0.25, size: 0.05, intensity: 0.5, blend: 'add' }),
+      ],
+    },
+    {
+      name: 'Laser',
+      layers: [
+        L('solid', { color: '#100000' }),
+        L('comet', { color: '#ff0000', division: 0.5, size: 0.1 }),
+        L('comet', { color: '#ff2000', division: 1, size: 0.1, direction: 'rev', blend: 'add' }),
+      ],
+    },
+    {
+      name: 'Funkensturm',
+      layers: [
+        L('sparkle', { color: '#ff1a00', division: 0.25, size: 0.6 }),
+        L('beatflash', { color: '#ff0000', division: 4, size: 0.4, intensity: 0.5 }),
+      ],
+    },
+    {
+      name: 'Finale',
+      layers: [
+        L('wave', { color: '#ff0000', division: 1, size: 0.5 }),
+        L('segments', { color: '#ff2a2a', division: 0.25, size: 0.6, intensity: 0.6, blend: 'add' }),
+        L('beatflash', { color: '#ff0000', division: 2, size: 0.3 }),
+      ],
+    },
+    // ---------- Beauty ----------
+    {
+      name: 'Polarlicht',
+      layers: [L('aurora', { color: '#ff0000', color2: '#ff0090', division: 16, size: 0.4 })],
+    },
+    {
+      name: 'Rosenquarz',
+      layers: [
+        L('colorwave', { color: '#ff0030', color2: '#ff80b0', division: 16, size: 0.2 }),
+        L('sparkle', { color: '#ffd0e0', division: 4, size: 0.05, intensity: 0.5 }),
+      ],
+    },
+    {
+      name: 'Brandung',
+      layers: [
+        L('solid', { color: '#1a0000' }),
+        L('surf', { color: '#c00000', color2: '#ffc8b0', division: 4, size: 0.2, direction: 'in' }),
+      ],
+    },
+    {
+      name: 'Perlmutt',
+      layers: [L('shimmer', { color: '#ff1a1a', color2: '#ffd8c8', division: 8, size: 0.3 })],
+    },
+    {
+      name: 'Sonnenwind',
+      layers: [L('aurora', { color: '#ff2a00', color2: '#ff9a20', division: 8, size: 0.6 })],
+    },
+    {
+      name: 'Koralle',
+      layers: [
+        L('colorwave', { color: '#ff2400', color2: '#ff5a80', division: 8, size: 0.4 }),
+        L('wave', { color: '#ff8060', division: 16, size: 0.1, direction: 'rev', intensity: 0.3, blend: 'add' }),
+      ],
+    },
+    {
+      name: 'Lavalampe',
+      layers: [
+        L('colorwave', { color: '#800000', color2: '#ff3000', division: 16, size: 0 }),
+        L('aurora', { color: '#ff0000', color2: '#ff6a00', division: 16, size: 0.2, intensity: 0.7, blend: 'add' }),
+      ],
+    },
+    {
+      name: 'Kirschblüte',
+      layers: [
+        L('shimmer', { color: '#ff0040', color2: '#ff90c0', division: 16, size: 0.2 }),
+        L('sparkle', { color: '#ffffff', division: 8, size: 0.03, intensity: 0.6 }),
+      ],
+    },
+    {
+      name: 'Strömung',
+      layers: [
+        L('surf', { color: '#ff0000', color2: '#ff60a0', division: 8, size: 0.4, direction: 'fwd' }),
+        L('surf', { color: '#ff0000', color2: '#ff60a0', division: 8, size: 0.4, direction: 'rev', intensity: 0.6, blend: 'add' }),
+      ],
+    },
+    {
+      name: 'Glut & Gold',
+      layers: [
+        L('aurora', { color: '#ff1a00', color2: '#ffb040', division: 8, size: 0.5 }),
+        L('sparkle', { color: '#ffd080', division: 2, size: 0.08, intensity: 0.6 }),
+      ],
+    },
+    {
+      name: 'Nordlicht',
+      layers: [L('aurora', { color: '#ff0000', color2: '#a000ff', division: 16, size: 0.3 })],
+    },
+    {
+      name: 'Herzwelle',
+      layers: [
+        L('colorwave', { color: '#ff0000', color2: '#ff0080', division: 4, size: 0.3 }),
+        L('heartbeat', { color: '#ff4060', division: 4, size: 0.3, intensity: 0.4 }),
+      ],
+    },
+    {
+      name: 'Seide',
+      layers: [
+        L('colorwave', { color: '#c00000', color2: '#ff4040', division: 16, size: 0.1 }),
+        L('shimmer', { color: '#ff0000', color2: '#ffc8b0', division: 8, size: 0.5, intensity: 0.5, blend: 'add' }),
+      ],
+    },
+    {
+      name: 'Flammen',
+      layers: [
+        L('fire', { color: '#ff2400', color2: '#200000', division: 4, size: 0.4 }),
+        L('surf', { color: '#ff2400', color2: '#ffb040', division: 2, size: 0.5, direction: 'out', intensity: 0.7, blend: 'add' }),
+      ],
+    },
+    {
+      name: 'Wellenreiter',
+      layers: [
+        L('surf', { color: '#ff0000', color2: '#ffffff', division: 1, size: 0.2, direction: 'in' }),
+        L('beatflash', { color: '#ff0040', division: 4, size: 0.4, intensity: 0.3 }),
+      ],
+    },
+    {
+      name: 'Abendglühen',
+      layers: [
+        L('gradient', { color: '#400000', color2: '#ff3000', division: 16, size: 0.2 }),
+        L('colorwave', { color: '#ff0000', color2: '#ff60a0', division: 8, size: 0.2, intensity: 0.5, blend: 'add' }),
+      ],
+    },
+  ];
+}
+
+/** Einmal berechnet – Presets ändern sich nie. */
+export const PRESETS: Scene[] = builtinScenes();
+
+export const PRESETS_PER_PAGE = 16;

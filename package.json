@@ -1,0 +1,90 @@
+{
+  "name": "keller-light-studio",
+  "productName": "Kellerlicht",
+  "version": "0.1.0",
+  "description": "Lichtpult mit 3D-Kellervorschau für einen 300-LED-Strip – BPM-synchrone Animationen, Presets, Touch-Bedienung (macOS & Windows)",
+  "author": "Leonard Pertsch",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LeonardPertsch/kellerlicht.git"
+  },
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "concurrently -k -n vite,app -c gray,red \"vite\" \"wait-on tcp:127.0.0.1:5199 && electron . --dev-url=http://127.0.0.1:5199\"",
+    "web": "vite",
+    "build": "tsc --noEmit && vite build",
+    "start": "npm run build && electron .",
+    "test": "vitest run",
+    "smoke": "npm run build && electron . --screenshot=smoke.png",
+    "dist:mac": "npm run build && electron-builder --mac",
+    "install:mac": "npm run build && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac --dir && codesign --force --deep --sign - release/mac-arm64/Kellerlicht.app && rm -rf /Applications/Kellerlicht.app && ditto release/mac-arm64/Kellerlicht.app /Applications/Kellerlicht.app",
+    "dist:win": "npm run build && electron-builder --win --x64"
+  },
+  "build": {
+    "appId": "de.keller.kellerlicht",
+    "productName": "Kellerlicht",
+    "files": [
+      "dist/**",
+      "electron/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.music"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Kellerlicht",
+      "artifactName": "Kellerlicht-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Kellerlicht-${version}-portable.${ext}"
+    }
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "concurrently": "^10.0.7",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2",
+    "wait-on": "^9.5.1"
+  }
+}

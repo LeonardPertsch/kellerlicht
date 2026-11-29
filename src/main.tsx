@@ -1,0 +1,17 @@
+import { createRoot } from 'react-dom/client';
+import './styles.css';
+import './runtime';
+import { App } from './ui/App';
+
+// Touch: kein Kontextmenü, kein Doppeltipp-Zoom, kein Pinch-Zoom der Oberfläche.
+window.addEventListener('contextmenu', (e) => e.preventDefault());
+window.addEventListener('gesturestart', (e) => e.preventDefault());
+window.addEventListener(
+  'wheel',
+  (e) => {
+    if (e.ctrlKey) e.preventDefault();
+  },
+  { passive: false },
+);
+
+createRoot(document.getElementById('root')!).render(<App />);
