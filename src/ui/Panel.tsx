@@ -32,21 +32,15 @@ function DiscSettingsView() {
   const discs = useStore((s) => s.discs);
   const show = useShow();
   const mode = DISC_MODES.find((m) => m.id === discs.mode)!;
-  const timed = discs.mode === 'pulse' || discs.mode === 'alternate' || discs.mode === 'rotate';
+  const timed = mode.timed;
   const colored = discs.mode !== 'off' && discs.mode !== 'follow';
   return (
     <div className="settings">
       <div className="settings-head">
-        <h2>Teller</h2>
+        <h2>Teller · {mode.name}</h2>
         <span className="settings-hint">{mode.hint}</span>
       </div>
-      <div className="disc-modes">
-        {DISC_MODES.map((m) => (
-          <button key={m.id} className={m.id === discs.mode ? 'on' : ''} onClick={() => setDiscs({ mode: m.id })}>
-            {m.name}
-          </button>
-        ))}
-      </div>
+      <p className="settings-note">Modus unten in der Reihe TELLER wählen.</p>
       {colored && (
         <div className="swatches">
           {SWATCHES.map((sw) => (
@@ -150,7 +144,7 @@ export function Panel() {
           <span className="layer-name">Teller</span>
           <span className="layer-info">
             {discMode.name}
-            {discs.mode === 'pulse' || discs.mode === 'alternate' || discs.mode === 'rotate' ? ` · ${divisionLabel(discs.division)}` : ''}
+            {discMode.timed ? ` · ${divisionLabel(discs.division)}` : ''}
           </span>
         </div>
         {layers.length === 0 && <p className="empty">Keine Effekte. Tippe ein Preset oder einen Effekt.</p>}

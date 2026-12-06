@@ -7,8 +7,10 @@
  * (oben links, oben rechts, unten links, unten rechts; im Ring ab 12 Uhr im Uhrzeigersinn). Das Array wird jeden Frame wiederverwendet – wer es asynchron
  * verschickt, muss es vorher kopieren.
  *
- * Idee für den ESP32 (noch nicht umgesetzt): eine Klasse `Esp32Sink implements LedSink`, die per
- * UDP (z. B. DDP- oder WLED-Protokoll) oder seriell sendet und sich selbst auf ~40–60 fps drosselt.
+ * Geplant sind zwei ESP32: einer für die Kette, einer für die Teller (siehe OUTPUTS in
+ * src/config/basement.ts). Jeder bekommt nur seinen Abschnitt – `slice()` unten schneidet ihn aus,
+ * ohne zu kopieren. Idee (noch nicht umgesetzt): `Esp32Sink implements LedSink` je Ausgang, sendet
+ * per UDP (z. B. DDP- oder WLED-Protokoll) und drosselt sich selbst auf ~40–60 fps.
  */
 export interface LedFrameInfo {
   beat: number;
@@ -20,4 +22,9 @@ export interface LedFrameInfo {
 export interface LedSink {
   readonly name: string;
   push(frame: Uint8Array, info: LedFrameInfo): void;
+}
+
+/** Abschnitt eines Ausgangs aus dem Gesamtbild (Ansicht auf dieselben Bytes, keine Kopie). */
+export function slice(frame: Uint8Array, output: { from: number; count: number }): Uint8Array {
+  return frame.subarray(output.from * 3, (output.from + output.count) * 3);
 }

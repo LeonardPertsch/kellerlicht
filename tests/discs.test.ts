@@ -64,3 +64,18 @@ describe('Teller', () => {
     for (const scene of builtinScenes()) expect(scene.discs?.mode).toBeTruthy();
   });
 });
+
+describe('Ausgänge für zwei ESP32', () => {
+  it('Kette und Teller sind getrennte, lückenlose Abschnitte', async () => {
+    const { OUTPUTS } = await import('../src/config/basement');
+    const { slice } = await import('../src/engine/output');
+    const e = new LightEngine(N, 4, PER);
+    const f = e.render({ ...base, beat: 0, layers: [makeLayer('solid', { color: '#0000ff' })], discs: { mode: 'glow', color: '#ff0000', division: 1, intensity: 1 } });
+    const [strip, discs] = OUTPUTS;
+    expect(strip.from + strip.count).toBe(discs.from);
+    expect((discs.from + discs.count) * 3).toBe(f.length);
+    expect(slice(f, strip).length).toBe(300 * 3);
+    expect(Array.from(slice(f, strip).slice(0, 3))).toEqual([0, 0, 255]);
+    expect(Array.from(slice(f, discs).slice(0, 3))).toEqual([255, 0, 0]);
+  });
+});

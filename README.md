@@ -78,11 +78,13 @@ electron-builder die Icons für Mac und Windows).
   So bekommst du die Lichter auf den Song: BPM einstellen, auf der „1“ SYNC drücken.
 - **Vorschau**: ziehen = leicht umschauen, Mausrad / zwei Finger = zoomen,
   *Ansicht zurücksetzen* bringt die Standardansicht (Kamera oben in der Ecke links unten).
-- **Teller**: Die 4 metallischen Teller an der DJ-Wand haben je einen Ring aus 12 LEDs. In der Liste
-  *Aktiv* steht oben immer die Zeile **Teller**; antippen zeigt die Modi: *Aus*, *Folgen* (jeder Teller
-  zeigt ein Viertel der Kette), *Glühen*, *Puls* (alle blitzen im Takt), *Wechsel* (reihum wie
-  Clublichter), *Kreisen* (Lichtpunkt läuft im Ring) – dazu Farbe, Tempo und Stärke. Jedes Preset
-  bringt passende Teller mit, eigene Looks speichern sie mit.
+- **Teller**: Die 4 metallischen Teller an der DJ-Wand haben innen einen LED-Ring (10 cm, 12 LEDs),
+  dessen Licht die Schale nach außen spiegelt. Die Modi liegen unten in der Reihe **TELLER**
+  (antippen = Modus, nochmal = aus): *Folgen* (jeder Teller zeigt ein Viertel der Kette), *Glühen*,
+  *Atmen*, *Puls*, *Wechsel* (reihum wie Clublichter), *Seiten* (links/rechts), *Reihen* (oben/unten),
+  *Kreuz* (diagonal), *Kreisen*, *Funkeln*, *Blitz*. Farbe, Tempo und Stärke stehen rechts, wenn die
+  Zeile *Teller* in *Aktiv* gewählt ist. Jedes Preset bringt passende Teller mit, eigene Looks
+  speichern sie mit.
 - **DJ-WAND / RAUM** (unten rechts in der Vorschau) wechselt zwischen dem Blick über den Raum und
   dem frontalen Blick auf Pult und Teller.
 - **3D AUS** (unten rechts in der Vorschau) schaltet die Kellersimulation ab. Dann zeigt eine schlanke
@@ -137,8 +139,10 @@ Danach Halten-Strobe, Halten-Flash, Begrenzen auf 0..1, Master, Blackout.
 **Neuer Effekt:** Datei in `src/engine/effects/` nach dem Muster der anderen anlegen,
 in `effects/index.ts` eintragen und die ID in `types.ts` ergänzen – das Pad erscheint automatisch.
 
-**ESP32 später:** eine Klasse, die `LedSink` aus `src/engine/output.ts` implementiert
-(z. B. UDP mit DDP/WLED-Protokoll oder seriell), und `engine.addSink(...)` in `src/runtime.ts`.
+**ESP32 später:** geplant sind zwei Controller – einer für die Kette, einer für die Teller.
+Die Aufteilung steht in `OUTPUTS` (`src/config/basement.ts`); `slice(frame, output)` aus
+`src/engine/output.ts` liefert jedem seinen Abschnitt. Je Ausgang eine Klasse, die `LedSink`
+implementiert (z. B. UDP mit DDP/WLED-Protokoll), und `engine.addSink(...)` in `src/runtime.ts`.
 
 **Sicherheit:** Strobe, Beat-Flash und Halten-Strobe sind auf `MAX_STROBE_HZ = 10` begrenzt
 (`src/engine/safety.ts`). Bei lichtempfindlichen Gästen den Wert senken.
@@ -146,7 +150,7 @@ in `effects/index.ts` eintragen und die ID in `types.ts` ergänzen – das Pad e
 ## Was wirklich getestet ist
 
 - **macOS (Apple Silicon, Electron 45):** App startet aus dem Quellcode und installiert, Keller mit Kette,
-  DJ-Tisch und 300 LEDs wird gerendert, Typecheck und alle 31 Tests grün.
+  DJ-Tisch und 300 LEDs wird gerendert, Typecheck und alle 32 Tests grün.
 - **Oberfläche im Browser (Chromium) bei 1280 × 770:** Presets, Effekte, eigene Looks, Masterfarbe,
   BPM-Eingabe, 3D an/aus – nichts wird abgeschnitten, 60 fps. Bedient mit Maus, nicht per Touchscreen.
 - **Windows:** Installer und portable .exe werden fehlerfrei gebaut (auf dem Mac erzeugt). Die App

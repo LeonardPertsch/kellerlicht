@@ -86,8 +86,10 @@ export const DJ_TABLE = {
  */
 export const DISCS = {
   ledsPerDisc: 12,
-  /** Durchmesser der Teller in Metern; die LEDs sitzen auf dem Außenring. */
+  /** Durchmesser der Teller (Schale) in Metern. */
   diameter: 0.4,
+  /** Durchmesser des LED-Rings innen in der Schale – die Schale spiegelt sein Licht nach außen. */
+  ringDiameter: 0.1,
   centers: [
     [1.25, 2.0],
     [2.79, 2.0],
@@ -100,3 +102,13 @@ export const DISCS = {
 export function planToWorld([x, y, h]: [number, number, number]): [number, number, number] {
   return [x, h, ROOM.depth - y];
 }
+
+/**
+ * Ausgänge: welche LEDs aus dem Gesamtbild an welchen Controller gehen. Geplant: ein ESP32 für die
+ * Kette, ein eigener ESP32 für die Teller. `from`/`count` zählen LEDs im Gesamtbild
+ * (erst die Kette, dann die Teller). Adresse/Protokoll kommen dazu, wenn die ESPs angeschlossen werden.
+ */
+export const OUTPUTS = [
+  { id: 'strip', name: 'ESP32 Kette', from: 0, count: STRIP.ledCount },
+  { id: 'discs', name: 'ESP32 Teller', from: STRIP.ledCount, count: DISCS.centers.length * DISCS.ledsPerDisc },
+] as const;

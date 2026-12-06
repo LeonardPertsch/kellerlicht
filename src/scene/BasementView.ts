@@ -60,7 +60,7 @@ for (let i = 0; i < 256; i++) {
 export type ViewName = 'room' | 'wall';
 
 /** Kamera-Standpunkte. hfov = horizontaler Blickwinkel in Grad, bleibt bei jeder Fenstergröße gleich. */
-const VIEWS: Record<ViewName, { position: Vector3; target: Vector3; hfov: number }> = {
+const VIEWS: Record<ViewName, { position: Vector3; target: Vector3; hfov: number; vfov?: number }> = {
   // Ecke links unten, Blick über den ganzen Raum.
   room: {
     position: new Vector3(0.1, 2.2, ROOM.depth - 0.1),
@@ -72,6 +72,8 @@ const VIEWS: Record<ViewName, { position: Vector3; target: Vector3; hfov: number
     position: new Vector3(ROOM.width / 2, 1.6, ROOM.depth - 0.5),
     target: new Vector3(ROOM.width / 2, 1.45, 0),
     hfov: 78,
+    // Höhe fest: Pult und alle Teller passen immer ins Bild, egal wie flach die Vorschau ist.
+    vfov: 30,
   },
 };
 const MAX_YAW = 0.5; // rad
@@ -241,7 +243,7 @@ export class BasementView {
 
   /**
    * Die 4 Teller an der DJ-Wand (obere Wand im Grundriss = Welt z 0): metallische Schale,
-   * 12 LEDs auf dem Außenring, ein weicher Lichtschein in der Schale (die Reflexion) und je ein
+   * innen ein LED-Ring (12 LEDs, 10 cm), ein weicher Lichtschein in der Schale (die Reflexion) und je ein
    * Punktlicht, das Wand und Schale anleuchtet.
    */
   private buildDiscs() {
@@ -260,7 +262,10 @@ export class BasementView {
     const glowGeo = new CircleGeometry(R * 0.98, 48);
     const glowTex = discGlowTexture();
 
-    const ledGeo = new SphereGeometry(0.017, 10, 8);
+    const ringR = DISCS.ringDiameter / 2;
+    const ledGeo = new SphereGeometry(0.0075, 10, 8);
+    const hubGeo = new CircleGeometry(ringR * 0.7, 32);
+    const hubMat = new MeshStandardMaterial({ color: 0x1c1c22, roughness: 0.5, metalness: 0.5 });
     const count = DISCS.centers.length * DISCS.ledsPerDisc;
     this.discLeds = new InstancedMesh(ledGeo, new MeshBasicMaterial({ color: 0xffffff }), count);
     const dummy = new Object3D();
@@ -278,6 +283,10 @@ export class BasementView {
       const rim = new Mesh(rimGeo, bowlMat);
       rim.position.z = depth;
       group.add(rim);
+      // Kleiner Halter in der Mitte, auf dem der LED-Ring sitzt.
+      const hub = new Mesh(hubGeo, hubMat);
+      hub.position.z = 0.014;
+      group.add(hub);
 
       const glowMat = new MeshBasicMaterial({
         map: glowTex,
@@ -287,7 +296,7 @@ export class BasementView {
         depthWrite: false,
       });
       const glow = new Mesh(glowGeo, glowMat);
-      glow.position.z = depth * 0.35;
+      glow.position.z = 0.01;
       group.add(glow);
       this.discGlows.push(glowMat);
 
@@ -300,7 +309,7 @@ export class BasementView {
       for (let k = 0; k < DISCS.ledsPerDisc; k++) {
         // LED 0 oben (12 Uhr), dann im Uhrzeigersinn (von vorne gesehen).
         const a = Math.PI / 2 - (k / DISCS.ledsPerDisc) * Math.PI * 2;
-        dummy.position.set(x + Math.cos(a) * R * 0.92, h + Math.sin(a) * R * 0.92, z + depth * 0.9);
+        dummy.position.set(x + Math.cos(a) * ringR, h + Math.sin(a) * ringR, z + 0.02);
         dummy.updateMatrix();
         this.discLeds.setMatrixAt(d * DISCS.ledsPerDisc + k, dummy.matrix);
         this.discLeds.setColorAt(d * DISCS.ledsPerDisc + k, new Color(0, 0, 0));
@@ -406,7 +415,10 @@ export class BasementView {
       position.z + Math.cos(yaw) * Math.cos(pitch),
     );
     const half = (this.hfov * Math.PI) / 360;
-    const vfov = (2 * Math.atan(Math.tan(half) / this.camera.aspect) * 180) / Math.PI;
+    const fromWidth = (2 * Math.atan(Math.tan(half) / this.camera.aspect) * 180) / Math.PI;
+    const fixed = VIEWS[this.view].vfov;
+    // Zoom (hfov) wirkt in beiden Ansichten: bei fester Höhe im selben Verhältnis.
+    const vfov = fixed ? fixed * (this.hfov / VIEWS[this.view].hfov) : fromWidth;
     this.camera.fov = Math.min(68, vfov);
     this.camera.updateProjectionMatrix();
   }
@@ -482,17 +494,21 @@ function clamp(v: number, lo: number, hi: number) {
   return Math.min(hi, Math.max(lo, v));
 }
 
-/** Radialer Schein für die Schalen: hell am Rand (wo die LEDs sitzen), zur Mitte weich auslaufend. */
+/** Radialer Schein für die Schalen: die Reflexion des inneren LED-Rings in der Metallschale. */
 function discGlowTexture() {
   const size = 128;
   const c = document.createElement('canvas');
   c.width = c.height = size;
   const g = c.getContext('2d')!;
   const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  grad.addColorStop(0, 'rgba(255,255,255,0.35)');
-  grad.addColorStop(0.45, 'rgba(255,255,255,0.12)');
-  grad.addColorStop(0.8, 'rgba(255,255,255,0.55)');
-  grad.addColorStop(0.93, 'rgba(255,255,255,0.9)');
+  // Hell um den inneren LED-Ring (ca. ein Viertel des Radius), nach außen weich auslaufend,
+  // am Rand ein leichter Glanz der Schalenkante.
+  grad.addColorStop(0, 'rgba(255,255,255,0.3)');
+  grad.addColorStop(0.17, 'rgba(255,255,255,0.75)');
+  grad.addColorStop(0.27, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.42, 'rgba(255,255,255,0.5)');
+  grad.addColorStop(0.72, 'rgba(255,255,255,0.18)');
+  grad.addColorStop(0.92, 'rgba(255,255,255,0.28)');
   grad.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, size, size);

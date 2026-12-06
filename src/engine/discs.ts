@@ -1,5 +1,5 @@
-import { clamp01, frac } from './fx';
-import { safeDivision } from './safety';
+import { clamp01, frac, hash2 } from './fx';
+import { safeDivision, strobeOn } from './safety';
 import type { RGB } from './types';
 
 /**
@@ -7,7 +7,19 @@ import type { RGB } from './types';
  * Reihenfolge im LED-Bild nach den 300 Strip-LEDs: Teller 0 oben links, 1 oben rechts,
  * 2 unten links, 3 unten rechts; im Ring LED 0 oben (12 Uhr), dann im Uhrzeigersinn.
  */
-export type DiscMode = 'off' | 'follow' | 'glow' | 'pulse' | 'alternate' | 'rotate';
+export type DiscMode =
+  | 'off'
+  | 'follow'
+  | 'glow'
+  | 'breathe'
+  | 'pulse'
+  | 'alternate'
+  | 'sides'
+  | 'rows'
+  | 'cross'
+  | 'rotate'
+  | 'sparkle'
+  | 'strobe';
 
 export interface DiscSettings {
   mode: DiscMode;
@@ -17,13 +29,19 @@ export interface DiscSettings {
   intensity: number;
 }
 
-export const DISC_MODES: { id: DiscMode; name: string; hint: string }[] = [
-  { id: 'off', name: 'Aus', hint: 'Teller dunkel' },
-  { id: 'follow', name: 'Folgen', hint: 'jeder Teller zeigt ein Viertel der Kette' },
-  { id: 'glow', name: 'Glühen', hint: 'ruhiges Dauerlicht' },
-  { id: 'pulse', name: 'Puls', hint: 'alle blitzen im Takt auf' },
-  { id: 'alternate', name: 'Wechsel', hint: 'reihum, einer nach dem anderen' },
-  { id: 'rotate', name: 'Kreisen', hint: 'Lichtpunkt läuft im Ring' },
+export const DISC_MODES: { id: DiscMode; name: string; hint: string; timed: boolean }[] = [
+  { id: 'off', name: 'Aus', hint: 'Teller dunkel', timed: false },
+  { id: 'follow', name: 'Folgen', hint: 'jeder Teller zeigt ein Viertel der Kette', timed: false },
+  { id: 'glow', name: 'Glühen', hint: 'ruhiges Dauerlicht', timed: false },
+  { id: 'breathe', name: 'Atmen', hint: 'alle werden langsam hell und dunkel', timed: true },
+  { id: 'pulse', name: 'Puls', hint: 'alle blitzen im Takt auf', timed: true },
+  { id: 'alternate', name: 'Wechsel', hint: 'reihum, einer nach dem anderen', timed: true },
+  { id: 'sides', name: 'Seiten', hint: 'links und rechts im Wechsel', timed: true },
+  { id: 'rows', name: 'Reihen', hint: 'obere und untere Reihe im Wechsel', timed: true },
+  { id: 'cross', name: 'Kreuz', hint: 'diagonale Paare im Wechsel', timed: true },
+  { id: 'rotate', name: 'Kreisen', hint: 'Lichtpunkt läuft im Ring', timed: true },
+  { id: 'sparkle', name: 'Funkeln', hint: 'einzelne LEDs blitzen zufällig im Takt', timed: true },
+  { id: 'strobe', name: 'Blitz', hint: 'alle Teller als Strobe (max. 10 Hz)', timed: true },
 ];
 
 export const DEFAULT_DISCS: DiscSettings = { mode: 'follow', color: '#ff0000', division: 1, intensity: 0.85 };
@@ -93,6 +111,31 @@ export function renderDiscs(
           a = 0.06 + 0.94 * Math.pow(1 - ph, 3);
           break;
         }
+        case 'breathe': {
+          const ph = frac(beat / div);
+          a = 0.06 + 0.94 * (0.5 - 0.5 * Math.cos(2 * Math.PI * ph));
+          break;
+        }
+        case 'sides':
+        case 'rows':
+        case 'cross': {
+          // Zwei Paare im Wechsel: links/rechts, oben/unten oder diagonal.
+          const sd = safeDivision(div, bpm);
+          const step = Math.floor(beat / sd);
+          const ph = frac(beat / sd);
+          const group = s.mode === 'sides' ? d % 2 : s.mode === 'rows' ? (d < 2 ? 0 : 1) : d === 0 || d === 3 ? 0 : 1;
+          a = group === ((step % 2) + 2) % 2 ? 0.15 + 0.85 * Math.pow(1 - ph, 1.5) : 0.04;
+          break;
+        }
+        case 'sparkle': {
+          const i = d * perDisc + k;
+          const t = beat / div + Math.floor(hash2(i, 5) * 4) / 4;
+          a = hash2(i, Math.floor(t)) < 0.3 ? Math.pow(1 - frac(t), 2) : 0.03;
+          break;
+        }
+        case 'strobe':
+          a = strobeOn(beat, bpm, div) ? 1 : 0;
+          break;
         case 'alternate': {
           const step = Math.floor(beat / safeDivision(div, bpm));
           const ph = frac(beat / safeDivision(div, bpm));

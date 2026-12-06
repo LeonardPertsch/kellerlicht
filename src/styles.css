@@ -92,7 +92,7 @@ input { user-select: text; -webkit-user-select: text; }
 .preview-actions .btn { min-height: 48px; background: rgba(17, 17, 19, 0.8); font-weight: 600; letter-spacing: 0.02em; }
 
 /* ---------- LED-Monitor (3D aus) ---------- */
-.app.no3d { --cell-h: clamp(64px, calc((100vh - 322px) / 4), 150px); }
+.app.no3d { --cell-h: clamp(56px, calc((100vh - 350px) / 5), 140px); }
 .app.no3d .main-col { grid-template-rows: auto auto auto; align-content: start; }
 .monitor { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 12px; background: #000; border: 1px solid var(--line); }
 .monitor-label { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; color: var(--muted); white-space: nowrap; }
@@ -107,7 +107,7 @@ input { user-select: text; -webkit-user-select: text; }
 
 /* ---------- Looks ---------- */
 .looks, .effects { background: var(--panel); border: 1px solid var(--line); padding: 6px; }
-.section-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; height: 44px; }
+.section-head { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; height: 40px; }
 .tabs { display: flex; height: 100%; }
 .tabs button {
   width: 104px; border: 1px solid var(--line); background: var(--cell);
@@ -121,12 +121,12 @@ input { user-select: text; -webkit-user-select: text; }
   background: #000; color: var(--text); border: 1px solid var(--red);
   font: inherit; font-size: 15px; outline: none;
 }
-.head-btn { min-height: 44px; height: 44px; font-size: 12px; }
+.head-btn { min-height: 40px; height: 40px; font-size: 12px; }
 .head-btn.on { background: var(--red); border-color: var(--red); color: #000; }
 
 .look-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
 .look {
-  position: relative; height: var(--cell-h);
+  position: relative; height: calc(var(--cell-h) - 10px);
   display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 2px;
   padding: 0 10px; text-align: left;
   background: var(--cell); border: 1px solid var(--line);
@@ -143,7 +143,7 @@ input { user-select: text; -webkit-user-select: text; }
 /* ---------- Effekte ---------- */
 .effects { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 0 4px; }
 .group-label { padding: 2px 2px 4px; white-space: nowrap; overflow: hidden; }
-.group-label:nth-of-type(n + 4) { padding-top: 6px; }
+.group-label:nth-of-type(n + 4) { padding-top: 5px; }
 .pad {
   height: var(--cell-h);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
@@ -256,3 +256,6 @@ input { user-select: text; -webkit-user-select: text; }
 .disc-modes button.on { background: var(--text); color: #000; border-color: var(--text); }
 
 .monitor-rings { width: 120px; height: 56px; background: #000; border: 1px solid var(--line); flex: 0 0 auto; }
+
+.disc-pad { height: calc(var(--cell-h) - 8px); }
+.settings-note { margin: 0; color: var(--dim); font-size: 11px; }
