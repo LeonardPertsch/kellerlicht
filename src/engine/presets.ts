@@ -1,4 +1,7 @@
+import { DEFAULT_DISCS, type DiscSettings } from './discs';
 import { makeLayer as L } from './layers';
+
+export const PRESETS_PER_PAGE = 16;
 import type { Scene } from './types';
 
 /**
@@ -6,7 +9,7 @@ import type { Scene } from './types';
  * Je 16: ruhig, Party, Beauty (weiche Wellen mit Akzentfarben).
  * Presets bleiben immer unverändert: laden, anpassen und unter „Eigene“ speichern.
  */
-export function builtinScenes(): Scene[] {
+function looks(): Scene[] {
   return [
     // ---------- ruhig ----------
     {
@@ -349,7 +352,50 @@ export function builtinScenes(): Scene[] {
   ];
 }
 
+/** Teller pro Seite (ruhig, Party, Beauty) und Abweichungen für einzelne Looks. */
+const PAGE_DISCS: Partial<DiscSettings>[] = [
+  { mode: 'follow' },
+  { mode: 'alternate', division: 1 },
+  { mode: 'follow' },
+];
+
+const DISC_LOOKS: Record<string, Partial<DiscSettings>> = {
+  // ruhig
+  'Neon Bar': { mode: 'glow', color: '#ff0a0a', intensity: 0.7 },
+  Herzschlag: { mode: 'pulse', division: 2 },
+  Kerze: { mode: 'glow', color: '#ff3a00', intensity: 0.4 },
+  Glühwurm: { mode: 'rotate', division: 8, intensity: 0.5 },
+  Komet: { mode: 'rotate', division: 4 },
+  // Party
+  Scanner: { mode: 'rotate', division: 2 },
+  'Doppel-Lauf': { mode: 'rotate', division: 1 },
+  'Puls Mitte': { mode: 'pulse', division: 1 },
+  'Rote Welle': { mode: 'follow' },
+  'Chase 1/8': { mode: 'alternate', division: 0.5 },
+  Gewitter: { mode: 'alternate', division: 0.5 },
+  Drop: { mode: 'pulse', division: 0.5 },
+  Stroboskop: { mode: 'pulse', division: 0.25 },
+  Lauffeuer: { mode: 'rotate', division: 1 },
+  Bassdrum: { mode: 'pulse', division: 1 },
+  Treppe: { mode: 'alternate', division: 0.5 },
+  Laser: { mode: 'rotate', division: 0.5 },
+  Funkensturm: { mode: 'alternate', division: 0.25 },
+  Finale: { mode: 'pulse', division: 1 },
+  // Beauty
+  Brandung: { mode: 'rotate', division: 4, color: '#ffc8b0', intensity: 0.6 },
+  Perlmutt: { mode: 'glow', color: '#ffd8c8', intensity: 0.5 },
+  Herzwelle: { mode: 'pulse', division: 4 },
+  Wellenreiter: { mode: 'alternate', division: 1 },
+  Kirschblüte: { mode: 'rotate', division: 16, color: '#ff90c0', intensity: 0.6 },
+  'Glut & Gold': { mode: 'glow', color: '#ffb040', intensity: 0.5 },
+};
+
+export function builtinScenes(): Scene[] {
+  return looks().map((scene, i) => ({
+    ...scene,
+    discs: { ...DEFAULT_DISCS, ...PAGE_DISCS[Math.floor(i / PRESETS_PER_PAGE)], ...DISC_LOOKS[scene.name] },
+  }));
+}
+
 /** Einmal berechnet – Presets ändern sich nie. */
 export const PRESETS: Scene[] = builtinScenes();
-
-export const PRESETS_PER_PAGE = 16;

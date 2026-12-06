@@ -84,4 +84,6 @@ export interface EffectDef {
 export interface Scene {
   name: string;
   layers: Layer[];
+  /** Einstellungen der 4 Teller (fehlt = Teller bleiben, wie sie sind). */
+  discs?: import('./discs').DiscSettings;
 }

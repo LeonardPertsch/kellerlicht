@@ -1,7 +1,8 @@
 import { EFFECTS } from '../engine/effects';
 import { cloneLayers, makeLayer } from '../engine/layers';
 import { PRESETS } from '../engine/presets';
-import type { EffectId, Layer, LayerParams } from '../engine/types';
+import type { DiscSettings } from '../engine/discs';
+import type { EffectId, Layer, LayerParams, Scene } from '../engine/types';
 import { store, type Page } from './store';
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -17,7 +18,7 @@ function setLayers(layers: Layer[], selectedId?: string | null) {
     layers,
     selectedId:
       selectedId === undefined
-        ? layers.some((l) => l.id === s.selectedId)
+        ? s.selectedId === DISCS_ID || layers.some((l) => l.id === s.selectedId)
           ? s.selectedId
           : (layers[layers.length - 1]?.id ?? null)
         : selectedId,
@@ -100,20 +101,31 @@ export const setSaveName = (saveName: string) => store.set({ saveName });
 export const setMasterColor = (masterColor: string) => store.set({ masterColor });
 export const togglePreview3d = () => store.set((s) => ({ preview3d: !s.preview3d }));
 
+/** Teller-Einstellungen ändern; markiert einen geladenen Look als „geändert“. */
+export function setDiscs(patch: Partial<DiscSettings>) {
+  store.set((s) => ({ discs: { ...s.discs, ...patch }, dirty: s.active !== null }));
+}
+
+/** ID, unter der die Teller in der Liste „Aktiv“ auswählbar sind. */
+export const DISCS_ID = 'discs';
+
 /** Neuen Look übernehmen – mit ganz kurzer Überblendung vom bisherigen. */
-function applyLook(layers: Layer[], active: { kind: 'presets' | 'own'; idx: number }) {
+function applyLook(scene: Scene, active: { kind: 'presets' | 'own'; idx: number }) {
+  const layers = cloneLayers(scene.layers);
   store.set((s) => ({
     layers,
-    selectedId: layers[layers.length - 1]?.id ?? null,
+    selectedId: s.selectedId === DISCS_ID ? DISCS_ID : (layers[layers.length - 1]?.id ?? null),
+    discs: scene.discs ? { ...scene.discs } : s.discs,
     active,
     dirty: false,
     fadeFrom: s.layers,
+    fadeDiscs: s.discs,
     fadeAt: performance.now(),
   }));
 }
 
 export function loadPreset(idx: number) {
-  applyLook(cloneLayers(PRESETS[idx].layers), { kind: 'presets', idx });
+  applyLook(PRESETS[idx], { kind: 'presets', idx });
 }
 
 /** Eigener Platz: im Speichern-Modus speichern, sonst laden. */
@@ -130,7 +142,7 @@ export function tapOwn(idx: number) {
       return;
     }
     const name = s.saveName.trim() || existing?.name || `Look ${idx + 1}`;
-    own[idx] = { name, layers: cloneLayers(s.layers) };
+    own[idx] = { name, layers: cloneLayers(s.layers), discs: { ...s.discs } };
     store.set({ own, saveMode: false, active: { kind: 'own', idx }, dirty: false });
     toast(`„${name}“ gespeichert`);
     return;
@@ -139,5 +151,5 @@ export function tapOwn(idx: number) {
     toast('Leerer Platz – erst SPEICHERN tippen, dann hier');
     return;
   }
-  applyLook(cloneLayers(existing.layers), { kind: 'own', idx });
+  applyLook(existing, { kind: 'own', idx });
 }

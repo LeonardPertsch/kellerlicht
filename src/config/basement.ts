@@ -65,15 +65,35 @@ export const STRIP_POINTS: [number, number, number][] = [
   [3.0, 0.94, 1.7], // LED 299 – freies Ende
 ];
 
-/** DJ-Tisch: vier Ecken im Grundriss [x, y] plus Höhe, darauf das Pult (Controller). */
+/**
+ * DJ-Tisch: steht mittig an der oberen Wand (y = ROOM.depth), wie auf der Wand-Skizze.
+ * Vier Ecken im Grundriss [x, y] (zuerst die kurze Kante an der linken Seite) plus Höhe.
+ */
 export const DJ_TABLE = {
   corners: [
-    [1.5, 3.69],
-    [2.0, 3.06],
-    [0.88, 1.81],
-    [0.38, 2.45],
+    [0.8, 4.0],
+    [0.8, 3.2],
+    [3.35, 3.2],
+    [3.35, 4.0],
   ] as [number, number][],
   height: 0.9,
+};
+
+/**
+ * Die 4 Teller an der DJ-Wand (obere Wand, y = ROOM.depth) über dem Pult.
+ * centers: [x, h] – Abstand von der linken Wand und Höhe der Tellermitte, in der LED-Reihenfolge
+ * oben links, oben rechts, unten links, unten rechts.
+ */
+export const DISCS = {
+  ledsPerDisc: 12,
+  /** Durchmesser der Teller in Metern; die LEDs sitzen auf dem Außenring. */
+  diameter: 0.4,
+  centers: [
+    [1.25, 2.0],
+    [2.79, 2.0],
+    [1.25, 1.52],
+    [2.79, 1.52],
+  ] as [number, number][],
 };
 
 /** Grundriss [x, y, h] → 3D-Weltkoordinaten (x, Höhe, z). */

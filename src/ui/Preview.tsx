@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { DISCS, STRIP } from '../config/basement';
 import { attachView } from '../runtime';
-import { BasementView } from '../scene/BasementView';
+import { BasementView, type ViewName } from '../scene/BasementView';
 import { togglePreview3d } from '../state/actions';
 import { useStore } from '../state/store';
 
@@ -9,6 +10,7 @@ function Basement() {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<BasementView | null>(null);
   const blackout = useStore((s) => s.blackout);
+  const [viewName, setViewName] = useState<ViewName>('room');
 
   useEffect(() => {
     const v = new BasementView(host.current!);
@@ -23,9 +25,19 @@ function Basement() {
   return (
     <section className="preview">
       <div className="preview-canvas" ref={host} />
-      <div className="preview-label">KELLER · Blick von links unten</div>
+      <div className="preview-label">{viewName === 'room' ? 'KELLER · Blick von links unten' : 'DJ-WAND · Pult und Teller'}</div>
       {blackout && <div className="preview-blackout">BLACKOUT</div>}
       <div className="preview-actions">
+        <button
+          className="btn"
+          onClick={() => {
+            const next = viewName === 'room' ? 'wall' : 'room';
+            view.current?.setView(next);
+            setViewName(next);
+          }}
+        >
+          {viewName === 'room' ? 'DJ-WAND' : 'RAUM'}
+        </button>
         <button className="btn" onClick={() => view.current?.resetView()}>
           Ansicht zurücksetzen
         </button>
@@ -41,15 +53,17 @@ function Basement() {
 function StripMonitor() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const glow = useRef<HTMLCanvasElement>(null);
+  const rings = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const c = canvas.current!;
     const ctx = c.getContext('2d')!;
     const g = glow.current!.getContext('2d')!;
+    const rc = rings.current!.getContext('2d')!;
     let img: ImageData | null = null;
     attachView({
       update(frame) {
-        const n = frame.length / 3;
+        const n = STRIP.ledCount;
         if (!img || img.width !== n) {
           c.width = glow.current!.width = n;
           img = ctx.createImageData(n, 1);
@@ -62,6 +76,7 @@ function StripMonitor() {
         }
         ctx.putImageData(img, 0, 0);
         g.drawImage(c, 0, 0);
+        drawRings(rc, frame, n);
       },
       render() {},
     });
@@ -75,11 +90,33 @@ function StripMonitor() {
         <canvas ref={canvas} width={300} height={1} />
         <canvas className="monitor-glow" ref={glow} width={300} height={1} />
       </div>
+      <canvas className="monitor-rings" ref={rings} width={RING_W} height={RING_H} />
       <button className="btn" onClick={togglePreview3d}>
         3D AN
       </button>
     </section>
   );
+}
+
+const RING_W = 120;
+const RING_H = 56;
+
+/** Die 4 Teller als kleine LED-Kreise (2 × 2, wie an der Wand). */
+function drawRings(ctx: CanvasRenderingContext2D, frame: Uint8Array, offset: number) {
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, RING_W, RING_H);
+  const per = DISCS.ledsPerDisc;
+  const r = 10;
+  DISCS.centers.forEach((_, d) => {
+    const cx = d % 2 === 0 ? 34 : 86;
+    const cy = d < 2 ? 15 : 41;
+    for (let k = 0; k < per; k++) {
+      const o = (offset + d * per + k) * 3;
+      const a = Math.PI / 2 - (k / per) * Math.PI * 2;
+      ctx.fillStyle = `rgb(${frame[o]},${frame[o + 1]},${frame[o + 2]})`;
+      ctx.fillRect(cx + Math.cos(a) * r - 1.5, cy - Math.sin(a) * r - 1.5, 3, 3);
+    }
+  });
 }
 
 export function Preview() {

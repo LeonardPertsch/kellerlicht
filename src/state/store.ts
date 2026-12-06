@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { cloneLayers, sanitizeLayers } from '../engine/layers';
 import { PRESETS } from '../engine/presets';
+import { DEFAULT_DISCS, sanitizeDiscs, type DiscSettings } from '../engine/discs';
 import type { Layer, Scene } from '../engine/types';
 import { loadRaw, saveRaw } from './persist';
 
@@ -33,14 +34,18 @@ export interface AppState {
   masterColor: string;
   /** Kurzer Übergang beim Laden eines Looks: vorheriger Look + Startzeit (performance.now). */
   fadeFrom: Layer[] | null;
+  fadeDiscs: DiscSettings | null;
   fadeAt: number;
+  /** Die 4 Teller an der DJ-Wand. */
+  discs: DiscSettings;
   /** 3D-Kellervorschau an (sonst nur ein schlanker LED-Monitor – spart Grafikleistung). */
   preview3d: boolean;
 }
 
 function readScene(s: unknown): Scene | null {
   if (!s || typeof s !== 'object' || typeof (s as Scene).name !== 'string') return null;
-  return { name: (s as Scene).name, layers: sanitizeLayers((s as Scene).layers) };
+  const scene = s as Scene;
+  return { name: scene.name, layers: sanitizeLayers(scene.layers), discs: scene.discs ? sanitizeDiscs(scene.discs) : undefined };
 }
 
 function load(): AppState {
@@ -83,7 +88,9 @@ function load(): AppState {
     bpm: typeof raw.bpm === 'number' ? raw.bpm : 120,
     masterColor: typeof raw.masterColor === 'string' ? raw.masterColor : 'red',
     fadeFrom: null,
+    fadeDiscs: null,
     fadeAt: 0,
+    discs: raw.discs ? sanitizeDiscs(raw.discs) : { ...DEFAULT_DISCS },
     preview3d: raw.preview3d !== false,
   };
 }
@@ -94,11 +101,11 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function flush() {
   clearTimeout(saveTimer);
-  const { layers, own, master, bpm, active, dirty, masterColor, preview3d } = state;
-  saveRaw({ version: 2, presetSet: 2, layers, own, master, bpm, active, dirty, masterColor, preview3d });
+  const { layers, own, master, bpm, active, dirty, masterColor, preview3d, discs } = state;
+  saveRaw({ version: 2, presetSet: 2, layers, own, master, bpm, active, dirty, masterColor, preview3d, discs });
 }
 
-const PERSISTED: (keyof AppState)[] = ['layers', 'own', 'master', 'bpm', 'active', 'dirty', 'masterColor', 'preview3d'];
+const PERSISTED: (keyof AppState)[] = ['layers', 'own', 'master', 'bpm', 'active', 'dirty', 'masterColor', 'preview3d', 'discs'];
 
 export const store = {
   get: () => state,

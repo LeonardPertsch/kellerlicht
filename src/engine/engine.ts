@@ -1,6 +1,7 @@
 import { EFFECTS } from './effects';
 import { clamp01, hexToRgb } from './fx';
 import { applyMaster, MASTER_COLORS, type MasterColor } from './masterColor';
+import { DEFAULT_DISCS, renderDiscs, type DiscSettings } from './discs';
 import type { LedFrameInfo, LedSink } from './output';
 import { strobeOn } from './safety';
 import type { Layer, LayerBuffer, RenderCtx, Resolved, RGB } from './types';
@@ -16,8 +17,10 @@ export interface EngineInput {
   holdStrobe: boolean;
   /** Masterfarbe, nach der alle Farben gedreht werden (Standard: Rot = unverändert). */
   masterColor?: MasterColor;
+  /** Einstellungen der Teller (nur wenn die Engine mit Tellern angelegt wurde). */
+  discs?: DiscSettings;
   /** Kurzer Übergang: vorheriger Look und Fortschritt 0..1 (1 = fertig). */
-  fade?: { layers: readonly Layer[]; t: number };
+  fade?: { layers: readonly Layer[]; discs?: DiscSettings; t: number };
 }
 
 /**
@@ -42,11 +45,23 @@ export class LightEngine {
   private prev: Float32Array;
   private master: MasterColor = MASTER_COLORS[0];
 
-  constructor(readonly count: number) {
-    this.frame = new Uint8Array(count * 3);
-    this.acc = new Float32Array(count * 3);
+  /** Alle LEDs im Bild: Strip zuerst, danach die Teller. */
+  readonly total: number;
+
+  /**
+   * @param count Strip-LEDs (die Effekte laufen über diese)
+   * @param discs Anzahl Teller, @param perDisc LEDs pro Teller – sie hängen im Bild hinter dem Strip.
+   */
+  constructor(
+    readonly count: number,
+    readonly discs = 0,
+    readonly perDisc = 0,
+  ) {
+    this.total = count + discs * perDisc;
+    this.frame = new Uint8Array(this.total * 3);
+    this.acc = new Float32Array(this.total * 3);
     this.buf = { rgb: new Float32Array(count * 3), a: new Float32Array(count) };
-    this.prev = new Float32Array(count * 3);
+    this.prev = new Float32Array(this.total * 3);
   }
 
   addSink(sink: LedSink) {
@@ -71,7 +86,7 @@ export class LightEngine {
     const n = this.count;
     const acc = this.acc;
     const { rgb, a } = this.buf;
-    acc.fill(0);
+    acc.fill(0, 0, n * 3);
     const ctx: RenderCtx = { beat, bpm, count: n };
     for (const layer of layers) {
       if (!layer.enabled) continue;
@@ -104,6 +119,16 @@ export class LightEngine {
     return acc;
   }
 
+  /** Strip-Ebenen und danach die Teller (die für „Folgen“ den fertigen Strip lesen). */
+  private renderLook(beat: number, bpm: number, layers: readonly Layer[], discs?: DiscSettings) {
+    const acc = this.renderLayers(beat, bpm, layers);
+    if (this.discs > 0) {
+      const s = discs ?? DEFAULT_DISCS;
+      renderDiscs(acc, this.count, this.discs, this.perDisc, s, this.color(s.color), beat, bpm, acc, this.count);
+    }
+    return acc;
+  }
+
   render(inp: EngineInput): Uint8Array {
     const mc = inp.masterColor ?? MASTER_COLORS[0];
     if (mc !== this.master) {
@@ -111,8 +136,8 @@ export class LightEngine {
       this.colors.clear();
     }
     const fade = inp.fade && inp.fade.t < 1 ? inp.fade : null;
-    if (fade) this.prev.set(this.renderLayers(inp.beat, inp.bpm, fade.layers));
-    const acc = this.renderLayers(inp.beat, inp.bpm, inp.layers);
+    if (fade) this.prev.set(this.renderLook(inp.beat, inp.bpm, fade.layers, fade.discs ?? inp.discs));
+    const acc = this.renderLook(inp.beat, inp.bpm, inp.layers, inp.discs);
     if (fade) {
       const t = fade.t * fade.t * (3 - 2 * fade.t);
       for (let i = 0; i < acc.length; i++) acc[i] = this.prev[i] + (acc[i] - this.prev[i]) * t;

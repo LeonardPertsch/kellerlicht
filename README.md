@@ -1,6 +1,7 @@
 # Kellerlicht
 
-Lichtpult mit 3D-Vorschau für einen LED-Strip (5 m, 300 LEDs) unter der Kellerdecke.
+Lichtpult mit 3D-Vorschau für einen LED-Strip (5 m, 300 LEDs) unter der Kellerdecke und 4 Teller
+mit LED-Ring (je 12 LEDs) an der DJ-Wand.
 BPM-synchrone Animationen, 48 Presets, eigene Looks, Masterfarbe, für Touch-Laptops gebaut.
 Electron + Vite + React + TypeScript, 3D mit Three.js. Läuft komplett offline auf **macOS und Windows**.
 Der ESP32 ist noch **nicht** angebunden – die App rechnet das LED-Bild aber schon genau so,
@@ -77,6 +78,13 @@ electron-builder die Icons für Mac und Windows).
   So bekommst du die Lichter auf den Song: BPM einstellen, auf der „1“ SYNC drücken.
 - **Vorschau**: ziehen = leicht umschauen, Mausrad / zwei Finger = zoomen,
   *Ansicht zurücksetzen* bringt die Standardansicht (Kamera oben in der Ecke links unten).
+- **Teller**: Die 4 metallischen Teller an der DJ-Wand haben je einen Ring aus 12 LEDs. In der Liste
+  *Aktiv* steht oben immer die Zeile **Teller**; antippen zeigt die Modi: *Aus*, *Folgen* (jeder Teller
+  zeigt ein Viertel der Kette), *Glühen*, *Puls* (alle blitzen im Takt), *Wechsel* (reihum wie
+  Clublichter), *Kreisen* (Lichtpunkt läuft im Ring) – dazu Farbe, Tempo und Stärke. Jedes Preset
+  bringt passende Teller mit, eigene Looks speichern sie mit.
+- **DJ-WAND / RAUM** (unten rechts in der Vorschau) wechselt zwischen dem Blick über den Raum und
+  dem frontalen Blick auf Pult und Teller.
 - **3D AUS** (unten rechts in der Vorschau) schaltet die Kellersimulation ab. Dann zeigt eine schlanke
   Leiste alle 300 LEDs, die Pads werden größer und die Grafikkarte hat Pause – gut für schwächere
   Windows-Laptops. **3D AN** holt die Simulation zurück; die Einstellung wird gespeichert.
@@ -91,7 +99,8 @@ Windows: `%APPDATA%\Kellerlicht\`). Ältere Speicherstände (Ordner „Keller Li
 
 Alles steht in [`src/config/basement.ts`](src/config/basement.ts), im Grundriss wie auf der Skizze
 (x von der linken Wand, y von der unteren Wand, h = Höhe, in Metern):
-Raumgröße (`ROOM`), Kettenverlauf (`STRIP_POINTS`), DJ-Tisch (`DJ_TABLE`, vier Ecken + Höhe).
+Raumgröße (`ROOM`), Kettenverlauf (`STRIP_POINTS`), DJ-Tisch (`DJ_TABLE`, vier Ecken + Höhe) und
+die Teller an der DJ-Wand (`DISCS`: Mittelpunkte, Durchmesser, LEDs pro Teller).
 Die 300 LEDs werden in gleichen Abständen über die gezeichnete Kurve verteilt, LED 0 am ersten
 Punkt (über dem DJ-Tisch). Die Skizze ist nicht maßstabsgetreu: Gezeichnet ist die Kette etwa 14 m
 lang. Mit `STRIP.fitToLength = true` wird sie auf die echten 5 m verkleinert.
@@ -107,6 +116,7 @@ src/engine/          reines TypeScript, kein React/Three
   effects/           ein Modul pro Effekt + Registry (index.ts)
   presets.ts         die 48 Presets
   masterColor.ts     Masterfarbe (dreht alle Farbtöne)
+  discs.ts           die 4 Teller: Modi und Ring-Rendering
   output.ts          LedSink-Schnittstelle für weitere Ausgänge (ESP32)
   safety.ts          Strobe-Grenze
 src/scene/           Three.js-Keller mit DJ-Tisch, Spline + LED-Verteilung
@@ -116,7 +126,8 @@ tests/               Vitest
 ```
 
 **Datenfluss pro Frame:** Beat-Clock → `engine.render()` → `engine.frame`
-(3 Bytes pro LED, Master/Blackout eingerechnet) → 3D-Vorschau und alle angemeldeten Sinks.
+(3 Bytes pro LED, Master/Blackout eingerechnet; erst die 300 Strip-LEDs, dann die 4 Teller mit je
+12 LEDs – oben links, oben rechts, unten links, unten rechts, im Ring ab 12 Uhr im Uhrzeigersinn) → 3D-Vorschau und alle angemeldeten Sinks.
 
 **Mischen der Ebenen** (von unten nach oben): jede Ebene liefert Farbe *c* und Deckkraft *a*
 pro LED, k = a · Intensität.
@@ -135,7 +146,7 @@ in `effects/index.ts` eintragen und die ID in `types.ts` ergänzen – das Pad e
 ## Was wirklich getestet ist
 
 - **macOS (Apple Silicon, Electron 45):** App startet aus dem Quellcode und installiert, Keller mit Kette,
-  DJ-Tisch und 300 LEDs wird gerendert, Typecheck und alle 24 Tests grün.
+  DJ-Tisch und 300 LEDs wird gerendert, Typecheck und alle 31 Tests grün.
 - **Oberfläche im Browser (Chromium) bei 1280 × 770:** Presets, Effekte, eigene Looks, Masterfarbe,
   BPM-Eingabe, 3D an/aus – nichts wird abgeschnitten, 60 fps. Bedient mit Maus, nicht per Touchscreen.
 - **Windows:** Installer und portable .exe werden fehlerfrei gebaut (auf dem Mac erzeugt). Die App

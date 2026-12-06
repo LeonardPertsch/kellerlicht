@@ -3,7 +3,8 @@ import { EFFECTS } from '../engine/effects';
 import { DIVISIONS, divisionLabel } from '../engine/layers';
 import type { Direction, Layer } from '../engine/types';
 import { applyMasterHex, MASTER_COLORS } from '../engine/masterColor';
-import { removeLayer, selectLayer, setMasterColor, toggleEnabled, updateParams } from '../state/actions';
+import { DISC_MODES } from '../engine/discs';
+import { DISCS_ID, removeLayer, selectLayer, setDiscs, setMasterColor, toggleEnabled, updateParams } from '../state/actions';
 import { useStore } from '../state/store';
 import { SWATCHES, tint, useShow } from './colors';
 import { Segmented, Slider } from './controls';
@@ -22,6 +23,56 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
     <div className="row">
       <span className="row-label">{label}</span>
       {children}
+    </div>
+  );
+}
+
+/** Einstellungen der 4 Teller an der DJ-Wand. */
+function DiscSettingsView() {
+  const discs = useStore((s) => s.discs);
+  const show = useShow();
+  const mode = DISC_MODES.find((m) => m.id === discs.mode)!;
+  const timed = discs.mode === 'pulse' || discs.mode === 'alternate' || discs.mode === 'rotate';
+  const colored = discs.mode !== 'off' && discs.mode !== 'follow';
+  return (
+    <div className="settings">
+      <div className="settings-head">
+        <h2>Teller</h2>
+        <span className="settings-hint">{mode.hint}</span>
+      </div>
+      <div className="disc-modes">
+        {DISC_MODES.map((m) => (
+          <button key={m.id} className={m.id === discs.mode ? 'on' : ''} onClick={() => setDiscs({ mode: m.id })}>
+            {m.name}
+          </button>
+        ))}
+      </div>
+      {colored && (
+        <div className="swatches">
+          {SWATCHES.map((sw) => (
+            <button
+              key={sw.hex}
+              className={`swatch ${discs.color.toLowerCase() === sw.hex ? 'on' : ''}`}
+              style={{ background: show(sw.hex) }}
+              title={sw.name}
+              aria-label={sw.name}
+              onClick={() => setDiscs({ color: sw.hex })}
+            />
+          ))}
+        </div>
+      )}
+      {timed && (
+        <Row label="TEMPO">
+          <Segmented<number>
+            value={discs.division}
+            onChange={(division) => setDiscs({ division })}
+            options={DIVISIONS.map((d) => ({ value: d.beats, label: SHORT_DIV[d.beats] ?? d.label }))}
+          />
+        </Row>
+      )}
+      <Row label="STÄRKE">
+        <Slider value={discs.intensity} onChange={(intensity) => setDiscs({ intensity })} format={(v) => `${Math.round(v * 100)}`} />
+      </Row>
     </div>
   );
 }
@@ -69,7 +120,9 @@ export function Panel() {
   const def = layer && EFFECTS[layer.effect];
   const has = (c: string) => !!def?.controls.includes(c as never);
   const masterColor = useStore((s) => s.masterColor);
+  const discs = useStore((s) => s.discs);
   const show = useShow();
+  const discMode = DISC_MODES.find((m) => m.id === discs.mode)!;
 
   return (
     <aside className="panel">
@@ -88,7 +141,19 @@ export function Panel() {
       </div>
       <div className="panel-head">AKTIV</div>
       <div className="layer-list">
-        {layers.length === 0 && <p className="empty">Nichts aktiv. Tippe ein Preset oder einen Effekt.</p>}
+        <div
+          className={`layer discs-row ${selectedId === DISCS_ID ? 'sel' : ''} ${discs.mode === 'off' ? 'off' : ''}`}
+          style={{ '--c': discs.mode === 'follow' ? '#8b8b95' : tint(show(discs.color)) } as CSSProperties}
+          onClick={() => selectLayer(DISCS_ID)}
+        >
+          <i className="layer-color disc-icon" />
+          <span className="layer-name">Teller</span>
+          <span className="layer-info">
+            {discMode.name}
+            {discs.mode === 'pulse' || discs.mode === 'alternate' || discs.mode === 'rotate' ? ` · ${divisionLabel(discs.division)}` : ''}
+          </span>
+        </div>
+        {layers.length === 0 && <p className="empty">Keine Effekte. Tippe ein Preset oder einen Effekt.</p>}
         {[...layers].reverse().map((l) => (
           <div
             key={l.id}
@@ -113,6 +178,7 @@ export function Panel() {
         ))}
       </div>
 
+      {selectedId === DISCS_ID && <DiscSettingsView />}
       {layer && def && (
         <div className="settings">
           <div className="settings-head">

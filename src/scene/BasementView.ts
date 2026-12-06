@@ -1,5 +1,13 @@
 import {
+  AdditiveBlending,
   AmbientLight,
+  CanvasTexture,
+  CircleGeometry,
+  DoubleSide,
+  InstancedMesh,
+  LatheGeometry,
+  Object3D,
+  TorusGeometry,
   BackSide,
   BoxGeometry,
   BufferAttribute,
@@ -26,7 +34,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { DJ_TABLE, ROOM, STRIP } from '../config/basement';
+import { DISCS, DJ_TABLE, ROOM, STRIP } from '../config/basement';
 import { stripLayout } from './layout';
 
 /** Wie viele LEDs zu einer Raumlicht-Quelle zusammengefasst werden. */
@@ -49,11 +57,22 @@ for (let i = 0; i < 256; i++) {
 }
 
 // Kamera in der Ecke links unten (Grundriss 0/0 → Welt x = 0, z = depth), Blick zur Ecke rechts oben.
-const DEFAULT_VIEW = {
-  position: new Vector3(0.1, 2.2, ROOM.depth - 0.1),
-  target: new Vector3(ROOM.width - 1.1, 1.25, 1.1),
-  /** Horizontaler Blickwinkel in Grad – bleibt bei jeder Fenstergröße gleich. */
-  hfov: 106,
+export type ViewName = 'room' | 'wall';
+
+/** Kamera-Standpunkte. hfov = horizontaler Blickwinkel in Grad, bleibt bei jeder Fenstergröße gleich. */
+const VIEWS: Record<ViewName, { position: Vector3; target: Vector3; hfov: number }> = {
+  // Ecke links unten, Blick über den ganzen Raum.
+  room: {
+    position: new Vector3(0.1, 2.2, ROOM.depth - 0.1),
+    target: new Vector3(ROOM.width - 1.1, 1.25, 1.1),
+    hfov: 106,
+  },
+  // Frontal auf die DJ-Wand mit Pult und Tellern (obere Wand im Grundriss = Welt z 0).
+  wall: {
+    position: new Vector3(ROOM.width / 2, 1.6, ROOM.depth - 0.5),
+    target: new Vector3(ROOM.width / 2, 1.45, 0),
+    hfov: 78,
+  },
 };
 const MAX_YAW = 0.5; // rad
 const MAX_PITCH = 0.4;
@@ -67,10 +86,15 @@ export class BasementView {
   private tubeColors: Float32Array;
   private tubeAttr: BufferAttribute;
   private lights: PointLight[] = [];
+  private discLeds!: InstancedMesh;
+  private discGlows: MeshBasicMaterial[] = [];
+  private discLights: PointLight[] = [];
+  private tmpColor = new Color();
   private groupSize: number;
   private yaw = 0;
   private pitch = 0;
-  private hfov = DEFAULT_VIEW.hfov;
+  private view: ViewName = 'room';
+  private hfov = VIEWS.room.hfov;
   private pointers = new Map<number, { x: number; y: number }>();
   private pinchDist = 0;
   private resizeObs: ResizeObserver;
@@ -89,6 +113,7 @@ export class BasementView {
     this.buildRoom();
     const layout = stripLayout();
     this.buildTable();
+    this.buildDiscs();
 
     // Die Kette als diffuser Neon-Schlauch. TubeGeometry tastet die Kurve nach Bogenlänge ab
     // (getPointAt), passt also exakt zur LED-Verteilung.
@@ -214,6 +239,76 @@ export class BasementView {
     this.scene.add(group);
   }
 
+  /**
+   * Die 4 Teller an der DJ-Wand (obere Wand im Grundriss = Welt z 0): metallische Schale,
+   * 12 LEDs auf dem Außenring, ein weicher Lichtschein in der Schale (die Reflexion) und je ein
+   * Punktlicht, das Wand und Schale anleuchtet.
+   */
+  private buildDiscs() {
+    const R = DISCS.diameter / 2;
+    const depth = 0.07;
+    const pts: Vector2[] = [];
+    for (let i = 0; i <= 16; i++) {
+      const r = (i / 16) * R;
+      pts.push(new Vector2(r, depth * Math.pow(r / R, 2)));
+    }
+    const bowlGeo = new LatheGeometry(pts, 48);
+    const bowlMat = new MeshStandardMaterial({ color: 0xd2d2da, metalness: 0.6, roughness: 0.35, side: DoubleSide });
+    const rimGeo = new TorusGeometry(R, 0.01, 8, 48);
+    const backGeo = new CircleGeometry(R * 1.08, 48);
+    const backMat = new MeshStandardMaterial({ color: 0x18181c, roughness: 0.6, metalness: 0.4 });
+    const glowGeo = new CircleGeometry(R * 0.98, 48);
+    const glowTex = discGlowTexture();
+
+    const ledGeo = new SphereGeometry(0.017, 10, 8);
+    const count = DISCS.centers.length * DISCS.ledsPerDisc;
+    this.discLeds = new InstancedMesh(ledGeo, new MeshBasicMaterial({ color: 0xffffff }), count);
+    const dummy = new Object3D();
+
+    DISCS.centers.forEach(([x, h], d) => {
+      const z = 0.012;
+      const group = new Group();
+      group.position.set(x, h, z);
+
+      const back = new Mesh(backGeo, backMat);
+      group.add(back);
+      const bowl = new Mesh(bowlGeo, bowlMat);
+      bowl.rotation.x = Math.PI / 2; // Lathe-Achse (y) → Wandnormale (z)
+      group.add(bowl);
+      const rim = new Mesh(rimGeo, bowlMat);
+      rim.position.z = depth;
+      group.add(rim);
+
+      const glowMat = new MeshBasicMaterial({
+        map: glowTex,
+        color: 0x000000,
+        transparent: true,
+        blending: AdditiveBlending,
+        depthWrite: false,
+      });
+      const glow = new Mesh(glowGeo, glowMat);
+      glow.position.z = depth * 0.35;
+      group.add(glow);
+      this.discGlows.push(glowMat);
+
+      const light = new PointLight(0x000000, 0.3, 0, 2);
+      light.position.set(0, 0, 0.55);
+      group.add(light);
+      this.discLights.push(light);
+      this.scene.add(group);
+
+      for (let k = 0; k < DISCS.ledsPerDisc; k++) {
+        // LED 0 oben (12 Uhr), dann im Uhrzeigersinn (von vorne gesehen).
+        const a = Math.PI / 2 - (k / DISCS.ledsPerDisc) * Math.PI * 2;
+        dummy.position.set(x + Math.cos(a) * R * 0.92, h + Math.sin(a) * R * 0.92, z + depth * 0.9);
+        dummy.updateMatrix();
+        this.discLeds.setMatrixAt(d * DISCS.ledsPerDisc + k, dummy.matrix);
+        this.discLeds.setColorAt(d * DISCS.ledsPerDisc + k, new Color(0, 0, 0));
+      }
+    });
+    this.scene.add(this.discLeds);
+  }
+
   /** Neues LED-Bild übernehmen (RGB, 0..255, 3 Bytes pro LED). */
   update(frame: Uint8Array) {
     const n = this.ledCount;
@@ -254,6 +349,31 @@ export class BasementView {
       const k = 1 / (to - from);
       this.lights[gi].color.setRGB(r * k, g * k, b * k);
     }
+
+    // Teller: LEDs hinter dem Strip im Bild.
+    const per = DISCS.ledsPerDisc;
+    for (let d = 0; d < DISCS.centers.length; d++) {
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      for (let k = 0; k < per; k++) {
+        const o = (n + d * per + k) * 3;
+        const lr = LIN[frame[o]];
+        const lg = LIN[frame[o + 1]];
+        const lb = LIN[frame[o + 2]];
+        r += lr;
+        g += lg;
+        b += lb;
+        this.tmpColor.setRGB(Math.max(TUBE_OFF, lr * TUBE_GAIN), Math.max(TUBE_OFF, lg * TUBE_GAIN), Math.max(TUBE_OFF, lb * TUBE_GAIN));
+        this.discLeds.setColorAt(d * per + k, this.tmpColor);
+      }
+      r /= per;
+      g /= per;
+      b /= per;
+      this.discGlows[d].color.setRGB(r * 0.9, g * 0.9, b * 0.9);
+      this.discLights[d].color.setRGB(r, g, b);
+    }
+    if (this.discLeds.instanceColor) this.discLeds.instanceColor.needsUpdate = true;
   }
 
   render() {
@@ -263,12 +383,17 @@ export class BasementView {
   resetView() {
     this.yaw = 0;
     this.pitch = 0;
-    this.hfov = DEFAULT_VIEW.hfov;
+    this.hfov = VIEWS[this.view].hfov;
     this.applyView();
   }
 
+  setView(view: ViewName) {
+    this.view = view;
+    this.resetView();
+  }
+
   private applyView() {
-    const { position, target } = DEFAULT_VIEW;
+    const { position, target } = VIEWS[this.view];
     const dir = target.clone().sub(position).normalize();
     const baseYaw = Math.atan2(dir.x, dir.z);
     const basePitch = Math.asin(dir.y);
@@ -355,4 +480,21 @@ export class BasementView {
 
 function clamp(v: number, lo: number, hi: number) {
   return Math.min(hi, Math.max(lo, v));
+}
+
+/** Radialer Schein für die Schalen: hell am Rand (wo die LEDs sitzen), zur Mitte weich auslaufend. */
+function discGlowTexture() {
+  const size = 128;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d')!;
+  const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  grad.addColorStop(0, 'rgba(255,255,255,0.35)');
+  grad.addColorStop(0.45, 'rgba(255,255,255,0.12)');
+  grad.addColorStop(0.8, 'rgba(255,255,255,0.55)');
+  grad.addColorStop(0.93, 'rgba(255,255,255,0.9)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, size, size);
+  return new CanvasTexture(c);
 }
