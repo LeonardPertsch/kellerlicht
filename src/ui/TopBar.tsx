@@ -4,6 +4,7 @@ import { clock } from '../runtime';
 import { setMaster, toggleBlackout } from '../state/actions';
 import { useStore } from '../state/store';
 import { RepeatButton, Slider } from './controls';
+import { DevicesDialog, DeviceStatus } from './Devices';
 
 function BeatDots() {
   const dots = useRef<(HTMLSpanElement | null)[]>([]);
@@ -94,6 +95,7 @@ export function TopBar() {
   const master = useStore((s) => s.master);
   const blackout = useStore((s) => s.blackout);
   const [pad, setPad] = useState(false);
+  const [devices, setDevices] = useState(false);
   const [tapFlash, setTapFlash] = useState(false);
 
   return (
@@ -128,11 +130,17 @@ export function TopBar() {
         <Slider value={master} onChange={setMaster} format={(v) => `${Math.round(v * 100)}%`} />
       </div>
 
+      <button className="btn devices-btn" onClick={() => setDevices(true)}>
+        <DeviceStatus />
+        GERÄTE
+      </button>
+
       <button className={`blackout ${blackout ? 'on' : ''}`} onClick={toggleBlackout}>
         BLACKOUT
       </button>
 
       {pad && <NumPad onClose={() => setPad(false)} />}
+      {devices && <DevicesDialog onClose={() => setDevices(false)} />}
     </header>
   );
 }

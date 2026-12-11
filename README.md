@@ -50,6 +50,42 @@ Die installierte App ist ein fester Stand – nach Code-Änderungen neu bauen.
 Das App-Icon liegt in `build/icon.svg` (Vorlage) und `build/icon.png` (1024 px; daraus baut
 electron-builder die Icons für Mac und Windows).
 
+## ESP32 mit WLED verbinden
+
+Die App steuert die LEDs über zwei ESP32 mit der fertigen Firmware **[WLED](https://kno.wled.ge)** –
+eine eigene Firmware ist nicht nötig. Einer bekommt die Lichterkette (300 LEDs), einer die 4 Teller
+(48 LEDs). Die App sendet live per DDP (UDP-Port 4048); WLED schaltet dabei von selbst in den
+Live-Modus und zeigt seine eigenen Effekte wieder, sobald die App nicht mehr sendet.
+
+**1. WLED flashen** (je ESP einmal): ESP per USB an den Rechner, in Chrome oder Edge
+[install.wled.me](https://install.wled.me) öffnen, „Install“ wählen. Danach öffnet der ESP ein WLAN
+`WLED-AP` (Passwort `wled1234`): verbinden, dein WLAN eintragen.
+
+**2. Datenpin einstellen:** In der WLED-Weboberfläche des ESP unter *Config → LED Preferences* den
+GPIO eintragen, an dem die Datenleitung hängt. LED-Anzahl und Strom stellt danach die App ein.
+
+**3. Verkabeln**
+- Kette: Daten-Eingang (DIN) an den GPIO aus Schritt 2, 5 V und GND an ein Netzteil, das genug Strom
+  liefert. GND von Netzteil und ESP verbinden. Ein 330-Ω-Widerstand in der Datenleitung schadet nicht.
+- Teller: die 4 Ringe hintereinander (DOUT → DIN) in dieser Reihenfolge: **oben links → oben rechts →
+  unten links → unten rechts**. In jedem Ring ist LED 0 oben (12 Uhr), weiter im Uhrzeigersinn von
+  vorne gesehen. Sitzt LED 0 bei dir woanders, stimmt nur die Drehrichtung von „Kreisen“ nicht – die
+  Reihenfolge der Teller muss passen.
+
+**4. In der App verbinden:** Laptop und ESPs im selben WLAN. Oben rechts **GERÄTE** → *Suchen*. Jedes
+gefundene WLED-Gerät mit **ALS KETTE** bzw. **ALS TELLER** zuordnen (falls die Suche nichts findet:
+IP-Adresse eintragen – steht in der WLED-Oberfläche oder im Router). Beim ersten Mal **AUF ESP
+SPEICHERN** tippen: Die App setzt Name, LED-Anzahl (300 bzw. 48), Strombegrenzung und volle Helligkeit
+und startet den ESP neu. Die Zuordnung wird gespeichert; beim nächsten Start sendet die App sofort.
+
+**Strom (mA):** Pro Gerät stellst du ein, wie viel Strom es höchstens bekommen darf – den Wert deines
+Netzteils mit etwas Reserve (z. B. 5 V / 4 A → 3500 mA). Die App schätzt den Strom jedes Bildes
+(55 mA pro LED bei vollem Weiß, wie WLED) und dimmt das ganze Bild gleichmäßig, wenn es mehr wäre.
+Im Fenster siehst du live den gesendeten Strom und „gedrosselt“, wenn begrenzt wird. Zusätzlich
+begrenzt WLED selbst auf denselben Wert. Zum Vergleich: 300 LEDs voll weiß ≈ 16,6 A, voll rot ≈ 5,6 A.
+
+Unter Windows fragt die Firewall beim ersten Suchen nach Zugriff – für *private Netzwerke* erlauben.
+
 ## Bedienung
 
 - **Presets**: 48 fertige Looks auf drei Seiten. *Ruhig*: Neon Bar, Glut, Lava, Atem, Tiefrot,
@@ -110,7 +146,7 @@ lang. Mit `STRIP.fitToLength = true` wird sie auf die echten 5 m verkleinert.
 ## Aufbau
 
 ```
-electron/            Fenster + Speichern als JSON (preload-Brücke)
+electron/            Fenster, Speichern als JSON, WLED-Anbindung (Suche, API, DDP)
 src/config/          Raum und Kettenverlauf
 src/engine/          reines TypeScript, kein React/Three
   clock.ts           Beat-Clock (Anker-basiert, driftfrei, Tap, Sync)
@@ -122,6 +158,7 @@ src/engine/          reines TypeScript, kein React/Three
   output.ts          LedSink-Schnittstelle für weitere Ausgänge (ESP32)
   safety.ts          Strobe-Grenze
 src/scene/           Three.js-Keller mit DJ-Tisch, Spline + LED-Verteilung
+src/output/          Ausgabe an die WLED-Geräte, Strombegrenzung
 src/state/           Store, Aktionen, Persistenz
 src/ui/              Pult-Oberfläche
 tests/               Vitest
@@ -139,10 +176,10 @@ Danach Halten-Strobe, Halten-Flash, Begrenzen auf 0..1, Master, Blackout.
 **Neuer Effekt:** Datei in `src/engine/effects/` nach dem Muster der anderen anlegen,
 in `effects/index.ts` eintragen und die ID in `types.ts` ergänzen – das Pad erscheint automatisch.
 
-**ESP32 später:** geplant sind zwei Controller – einer für die Kette, einer für die Teller.
-Die Aufteilung steht in `OUTPUTS` (`src/config/basement.ts`); `slice(frame, output)` aus
-`src/engine/output.ts` liefert jedem seinen Abschnitt. Je Ausgang eine Klasse, die `LedSink`
-implementiert (z. B. UDP mit DDP/WLED-Protokoll), und `engine.addSink(...)` in `src/runtime.ts`.
+**Ausgabe an die ESP32:** `OUTPUTS` (`src/config/basement.ts`) teilt das Bild in Kette und Teller.
+`WledOutput` (`src/output/wled.ts`) schneidet je Gerät seinen Abschnitt aus, begrenzt den Strom
+(`src/output/current.ts`) und schickt ihn über den Hauptprozess (`electron/wled.cjs`: mDNS-Suche,
+WLED-JSON-API, DDP) an die WLED-Geräte.
 
 **Sicherheit:** Strobe, Beat-Flash und Halten-Strobe sind auf `MAX_STROBE_HZ = 10` begrenzt
 (`src/engine/safety.ts`). Bei lichtempfindlichen Gästen den Wert senken.
@@ -150,9 +187,12 @@ implementiert (z. B. UDP mit DDP/WLED-Protokoll), und `engine.addSink(...)` in `
 ## Was wirklich getestet ist
 
 - **macOS (Apple Silicon, Electron 45):** App startet aus dem Quellcode und installiert, Keller mit Kette,
-  DJ-Tisch und 300 LEDs wird gerendert, Typecheck und alle 32 Tests grün.
+  DJ-Tisch und 300 LEDs wird gerendert, Typecheck und alle 42 Tests grün.
 - **Oberfläche im Browser (Chromium) bei 1280 × 770:** Presets, Effekte, eigene Looks, Masterfarbe,
   BPM-Eingabe, 3D an/aus – nichts wird abgeschnitten, 60 fps. Bedient mit Maus, nicht per Touchscreen.
+- **WLED:** gegen ein simuliertes WLED-Gerät getestet (Suche per mDNS, Einrichten über die JSON-API,
+  DDP-Pakete), dazu ein Durchlauf der echten App, die an das simulierte Gerät sendet. Mit echten
+  ESP32 und LEDs ist es noch nicht ausprobiert.
 - **Windows:** Installer und portable .exe werden fehlerfrei gebaut (auf dem Mac erzeugt). Die App
   selbst wurde noch nicht auf einem echten Windows-Gerät mit Touchscreen gestartet.
 - Nicht automatisch prüfbar: ob die Effekte hörbar auf dem Beat eines laufenden Songs liegen –

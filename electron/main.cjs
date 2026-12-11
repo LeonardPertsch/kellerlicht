@@ -27,6 +27,22 @@ function migrateOldStore() {
   fs.copyFileSync(old, target);
 }
 
+// ---------- WLED (ESP32) ----------
+const wled = require('./wled.cjs');
+let sender = null;
+
+ipcMain.handle('wled:discover', async () => {
+  const found = await wled.discover(2500);
+  const infos = await Promise.all(found.map((d) => wled.getInfo(d.host).catch(() => ({ host: d.host, name: d.name, error: true }))));
+  return infos;
+});
+ipcMain.handle('wled:info', (_e, host) => wled.getInfo(host));
+ipcMain.handle('wled:configure', (_e, host, opts) => wled.configure(host, opts));
+ipcMain.on('wled:send', (_e, host, rgb) => {
+  if (!sender) sender = wled.createSender();
+  sender.send(host, rgb instanceof Uint8Array ? rgb : new Uint8Array(rgb));
+});
+
 ipcMain.on('kls:load', (event) => {
   try {
     event.returnValue = fs.readFileSync(storeFile(), 'utf8');

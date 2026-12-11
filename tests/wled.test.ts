@@ -1,0 +1,114 @@
+import { createRequire } from 'node:module';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { estimateMa, limitCurrent } from '../src/output/current';
+import { WledOutput, type Device } from '../src/output/wled';
+import { startFakeWled } from './helpers/fakeWled';
+
+const require = createRequire(import.meta.url);
+const wled = require('../electron/wled.cjs');
+const TEST_DDP_PORT = 4148;
+
+describe('Strombegrenzung', () => {
+  it('schätzt wie WLED: 100 mA ESP + 55 mA je weißer LED', () => {
+    const white = new Uint8Array(10 * 3).fill(255);
+    expect(estimateMa(white, 55)).toBeCloseTo(100 + 10 * 55, 5);
+    expect(estimateMa(new Uint8Array(30), 55)).toBe(100);
+  });
+
+  it('dimmt gleichmäßig auf das Budget, lässt kleine Bilder unverändert', () => {
+    const white = new Uint8Array(300 * 3).fill(255); // 16 600 mA
+    const out = new Uint8Array(white.length);
+    const r = limitCurrent(white, 2000, 55, out);
+    expect(r.scale).toBeLessThan(1);
+    expect(estimateMa(out, 55)).toBeLessThanOrEqual(2000);
+    const dim = new Uint8Array(300 * 3).fill(10);
+    const r2 = limitCurrent(dim, 2000, 55, out);
+    expect(r2.scale).toBe(1);
+    expect(out[0]).toBe(10);
+  });
+});
+
+describe('Ausgabe an zwei Geräte', () => {
+  it('Kette und Teller bekommen je ihren Abschnitt, auf ihr Budget begrenzt', () => {
+    const sent: { host: string; rgb: Uint8Array }[] = [];
+    const devices: Record<string, Device> = {
+      strip: { host: '10.0.0.1', name: 'Kette', maxMa: 1000, ledMa: 55 },
+      discs: { host: '10.0.0.2', name: 'Teller', maxMa: 5000, ledMa: 55 },
+    };
+    const out = new WledOutput((host, rgb) => sent.push({ host, rgb }), () => devices);
+    const frame = new Uint8Array(348 * 3).fill(255);
+    out.push(frame, { time: 1000 });
+    expect(sent.map((s) => [s.host, s.rgb.length])).toEqual([
+      ['10.0.0.1', 900],
+      ['10.0.0.2', 144],
+    ]);
+    expect(estimateMa(sent[0].rgb, 55)).toBeLessThanOrEqual(1000);
+    expect(sent[1].rgb[0]).toBe(255); // 48 LEDs weiß = 2740 mA < 5000
+  });
+
+  it('sendet höchstens 40 Bilder pro Sekunde', () => {
+    let n = 0;
+    const out = new WledOutput(() => n++, () => ({ strip: { host: 'x', name: 'x', maxMa: 9999, ledMa: 55 } }));
+    const frame = new Uint8Array(348 * 3);
+    for (let t = 0; t < 1000; t += 1000 / 120) out.push(frame, { time: t });
+    expect(n).toBeGreaterThan(35);
+    expect(n).toBeLessThanOrEqual(41);
+  });
+});
+
+describe('DDP-Pakete', () => {
+  it('300 LEDs passen in ein Paket mit Push-Flag', () => {
+    const rgb = new Uint8Array(900).map((_, i) => i % 256);
+    const [p, ...rest] = wled.ddpPackets(rgb, 3);
+    expect(rest.length).toBe(0);
+    expect(p[0]).toBe(0x41);
+    expect(p[1]).toBe(3);
+    expect(p.readUInt32BE(4)).toBe(0);
+    expect(p.readUInt16BE(8)).toBe(900);
+    expect(p[10 + 899]).toBe(899 % 256);
+  });
+
+  it('größere Bilder werden mit Versatz aufgeteilt, Push nur am Ende', () => {
+    const ps = wled.ddpPackets(new Uint8Array(2000 * 3), 1);
+    expect(ps.length).toBe(5);
+    expect(ps.map((p: Buffer) => p[0] & 1)).toEqual([0, 0, 0, 0, 1]);
+    expect(ps[1].readUInt32BE(4)).toBe(1440);
+  });
+});
+
+describe('mit einem simulierten WLED-Gerät', () => {
+  let dev: Awaited<ReturnType<typeof startFakeWled>>;
+  beforeAll(async () => {
+    dev = await startFakeWled({ name: 'WLED-Test', ddpPort: TEST_DDP_PORT, mdns: true });
+  });
+  afterAll(() => dev.stop());
+
+  it('liest Name, Version und LED-Anzahl', async () => {
+    const info = await wled.getInfo(dev.host);
+    expect(info).toMatchObject({ name: 'WLED-Test', version: '0.15.0', ledCount: 30, maxMa: 850 });
+  });
+
+  it('richtet das Gerät ein: Name, LED-Anzahl, Strom, Helligkeit, Neustart', async () => {
+    await wled.configure(dev.host, { name: 'Kellerlicht Teller', ledCount: 48, maxMa: 1200, ledMa: 55 });
+    expect(dev.cfg.id.name).toBe('Kellerlicht Teller');
+    expect(dev.cfg.hw.led.total).toBe(48);
+    expect(dev.cfg.hw.led.maxpwr).toBe(1200);
+    expect(dev.cfg.hw.led.ins[0]).toMatchObject({ len: 48, pin: [16], maxpwr: 1200 });
+    expect(dev.state).toMatchObject({ on: true, bri: 255, rb: true });
+  });
+
+  it('sendet ein LED-Bild per DDP', async () => {
+    const sender = wled.createSender(TEST_DDP_PORT);
+    sender.send(dev.host, new Uint8Array([255, 0, 0, 0, 255, 0]));
+    await new Promise((r) => setTimeout(r, 150));
+    sender.close();
+    const p = dev.packets.at(-1)!;
+    expect(p.readUInt16BE(8)).toBe(6);
+    expect([...p.subarray(10)]).toEqual([255, 0, 0, 0, 255, 0]);
+  });
+
+  it('findet das Gerät per mDNS', async () => {
+    const list = await wled.discover(2500);
+    expect(list.some((d: { name: string }) => d.name === 'WLED-Test')).toBe(true);
+  }, 8000);
+});

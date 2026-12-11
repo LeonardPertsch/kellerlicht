@@ -3,6 +3,7 @@ import { cloneLayers, sanitizeLayers } from '../engine/layers';
 import { PRESETS } from '../engine/presets';
 import { DEFAULT_DISCS, sanitizeDiscs, type DiscSettings } from '../engine/discs';
 import type { Layer, Scene } from '../engine/types';
+import type { Device } from '../output/wled';
 import { loadRaw, saveRaw } from './persist';
 
 export const OWN_SLOTS = 16;
@@ -38,6 +39,10 @@ export interface AppState {
   fadeAt: number;
   /** Die 4 Teller an der DJ-Wand. */
   discs: DiscSettings;
+  /** Zugeordnete WLED-Geräte (ESP32) je Ausgang. */
+  devices: { strip: Device | null; discs: Device | null };
+  /** An die Geräte senden (an/aus). */
+  outputOn: boolean;
   /** 3D-Kellervorschau an (sonst nur ein schlanker LED-Monitor – spart Grafikleistung). */
   preview3d: boolean;
 }
@@ -46,6 +51,22 @@ function readScene(s: unknown): Scene | null {
   if (!s || typeof s !== 'object' || typeof (s as Scene).name !== 'string') return null;
   const scene = s as Scene;
   return { name: scene.name, layers: sanitizeLayers(scene.layers), discs: scene.discs ? sanitizeDiscs(scene.discs) : undefined };
+}
+
+function readDevice(d: unknown): Device | null {
+  if (!d || typeof d !== 'object' || typeof (d as Device).host !== 'string') return null;
+  const dev = d as Device;
+  return {
+    host: dev.host,
+    name: typeof dev.name === 'string' ? dev.name : dev.host,
+    maxMa: typeof dev.maxMa === 'number' ? dev.maxMa : 2000,
+    ledMa: typeof dev.ledMa === 'number' ? dev.ledMa : 55,
+  };
+}
+
+function readDevices(raw: unknown): AppState['devices'] {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  return { strip: readDevice(r.strip), discs: readDevice(r.discs) };
 }
 
 function load(): AppState {
@@ -91,6 +112,8 @@ function load(): AppState {
     fadeDiscs: null,
     fadeAt: 0,
     discs: raw.discs ? sanitizeDiscs(raw.discs) : { ...DEFAULT_DISCS },
+    devices: readDevices(raw.devices),
+    outputOn: raw.outputOn !== false,
     preview3d: raw.preview3d !== false,
   };
 }
@@ -101,11 +124,11 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function flush() {
   clearTimeout(saveTimer);
-  const { layers, own, master, bpm, active, dirty, masterColor, preview3d, discs } = state;
-  saveRaw({ version: 2, presetSet: 2, layers, own, master, bpm, active, dirty, masterColor, preview3d, discs });
+  const { layers, own, master, bpm, active, dirty, masterColor, preview3d, discs, devices, outputOn } = state;
+  saveRaw({ version: 2, presetSet: 2, layers, own, master, bpm, active, dirty, masterColor, preview3d, discs, devices, outputOn });
 }
 
-const PERSISTED: (keyof AppState)[] = ['layers', 'own', 'master', 'bpm', 'active', 'dirty', 'masterColor', 'preview3d', 'discs'];
+const PERSISTED: (keyof AppState)[] = ['layers', 'own', 'master', 'bpm', 'active', 'dirty', 'masterColor', 'preview3d', 'discs', 'devices', 'outputOn'];
 
 export const store = {
   get: () => state,

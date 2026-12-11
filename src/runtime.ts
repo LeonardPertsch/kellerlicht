@@ -6,12 +6,23 @@ import { masterById } from './engine/masterColor';
 /** Dauer der Überblendung beim Wechsel eines Looks. */
 export const FADE_MS = 150;
 import { store } from './state/store';
+import { bridge, WledOutput } from './output/wled';
 
 /** Gemeinsame Beat-Clock und Engine für die ganze App. */
 export const clock = new BeatClock(store.get().bpm);
 export const engine = new LightEngine(STRIP.ledCount, DISCS.centers.length, DISCS.ledsPerDisc);
 
 clock.subscribe(() => store.set({ bpm: clock.bpm }));
+
+/** Live-Ausgabe an die WLED-Geräte (nur in der Desktop-App, nicht im Browser). */
+const wledBridge = bridge();
+export const wledOutput = wledBridge
+  ? new WledOutput(
+      (host, rgb) => wledBridge.send(host, rgb),
+      () => (store.get().outputOn ? store.get().devices : {}),
+    )
+  : null;
+if (wledOutput) engine.addSink(wledOutput);
 
 export interface FrameConsumer {
   update(frame: Uint8Array): void;
