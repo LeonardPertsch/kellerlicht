@@ -4,14 +4,22 @@ import { applyMasterHex, MASTER_COLORS } from '../engine/masterColor';
 import { PRESETS, PRESETS_PER_PAGE } from '../engine/presets';
 import type { EffectId } from '../engine/types';
 import { clock } from '../runtime';
-import { clearAll, loadOwn, loadPreset, setDiscs, setMasterColor, togglePad } from '../state/actions';
+import { DIVISIONS } from '../engine/layers';
+import { clearAll, loadOwn, loadPreset, removeLayer, setDiscs, setMasterColor, togglePad, updateParams } from '../state/actions';
+import { SWATCHES } from '../ui/colors';
 import { store } from '../state/store';
 import { apiUrl, callApi, LOOK_KEYS, sleep, type Catalog, type HostState, type LookFields, type RemoteCmd } from './protocol';
+
+const HEX = /^#[0-9a-f]{6}$/i;
+const DIRS = ['fwd', 'rev', 'out', 'in'];
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v || 0));
 
 const CATALOG: Catalog = {
   presets: PRESETS.map((p) => p.name),
   perPage: PRESETS_PER_PAGE,
-  effects: EFFECT_LIST.map((e) => ({ id: e.id, name: e.name, group: e.group })),
+  effects: EFFECT_LIST.map((e) => ({ id: e.id, name: e.name, group: e.group, controls: e.controls, sizeLabel: e.sizeLabel, colorLabels: e.colorLabels })),
+  divisions: DIVISIONS,
+  swatches: SWATCHES,
   discModes: DISC_MODES.map((m) => ({ id: m.id, name: m.name })),
   colors: MASTER_COLORS.map((m) => ({ id: m.id, name: m.name, hex: applyMasterHex('#ff0000', m) })),
 };
@@ -119,6 +127,30 @@ export class RemoteHost {
     } else if (cmd.t === 'set') {
       if (cmd.key === 'master') store.set({ master: Math.min(1, Math.max(0, Number(cmd.value) || 0)) });
       else store.set({ [cmd.key]: !!cmd.value });
+    } else if (cmd.t === 'layer') {
+      const layer = store.get().layers.find((l) => l.id === cmd.id);
+      if (!layer) return;
+      const p = cmd.patch;
+      const params: Record<string, unknown> = {};
+      if (typeof p.division === 'number' && DIVISIONS.some((d) => d.beats === p.division)) params.division = p.division;
+      if (typeof p.intensity === 'number') params.intensity = clamp01(p.intensity);
+      if (typeof p.size === 'number') params.size = clamp01(p.size);
+      if (typeof p.color === 'string' && HEX.test(p.color)) params.color = p.color;
+      if (typeof p.color2 === 'string' && HEX.test(p.color2)) params.color2 = p.color2;
+      if (typeof p.direction === 'string' && DIRS.includes(p.direction)) params.direction = p.direction;
+      if (Object.keys(params).length) updateParams(cmd.id, params);
+      if (typeof p.enabled === 'boolean' && p.enabled !== layer.enabled) {
+        store.set((s) => ({ layers: s.layers.map((l) => (l.id === cmd.id ? { ...l, enabled: !!p.enabled } : l)), dirty: s.active !== null }));
+      }
+    } else if (cmd.t === 'remove') {
+      if (store.get().layers.some((l) => l.id === cmd.id)) removeLayer(cmd.id);
+    } else if (cmd.t === 'discs') {
+      const p = cmd.patch;
+      const patch: Record<string, unknown> = {};
+      if (typeof p.color === 'string' && HEX.test(p.color)) patch.color = p.color;
+      if (typeof p.division === 'number' && DIVISIONS.some((d) => d.beats === p.division)) patch.division = p.division;
+      if (typeof p.intensity === 'number') patch.intensity = clamp01(p.intensity);
+      if (Object.keys(patch).length) setDiscs(patch);
     } else if (cmd.t === 'patch') {
       const patch = cmd.patch;
       store.set((s) => {

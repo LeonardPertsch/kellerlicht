@@ -120,7 +120,7 @@ JavaScript, rüstet fehlende Funktionen nach und ersetzt Pointer-Events durch To
 – z. B. ein **iPad mini 1 mit iOS 9** – werden automatisch auf `einfach.html` umgeleitet: eine schlichte
 Fernbedienung in reinem HTML und altem JavaScript, mit einer flachen Live-Vorschau (Streifen + 4 Teller)
 und allen wichtigen Knöpfen
-(Looks, Effekte, Teller, Masterfarbe, BPM (−/+, eintippen, TAP, SYNC) mit Takt-Anzeige, Master, Blackout, Flash/Strobe). Sie schickt
+(Looks, Effekte mit Editor für Takt/Stärke/Größe/Farbe/Richtung je Effekt, Teller, Masterfarbe, BPM (−/+, eintippen, TAP, SYNC) mit Takt-Anzeige, Master, Blackout, Flash/Strobe). Sie schickt
 einfache Befehle („Preset 5“, „Teller Kreuz“ …), die Lichter rechnet die App. Die Vorschau rechnet
 dieselbe Licht-Engine auf dem Gerät selbst (`engine-es5.js`, von `scripts/build-engine-es5.mjs` nach ES5
 übersetzt; ein Test prüft, dass sie für alle Presets exakt dasselbe Bild liefert wie die App). `einfach.html` lässt sich

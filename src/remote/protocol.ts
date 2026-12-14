@@ -55,13 +55,20 @@ export type RemoteCmd =
   | { t: 'disc'; mode: string }
   | { t: 'color'; id: string }
   | { t: 'set'; key: 'blackout' | 'master' | 'holdFlash' | 'holdStrobe'; value: boolean | number }
-  | { t: 'nudge'; delta: number };
+  | { t: 'nudge'; delta: number }
+  // Einzelnen Effekt bearbeiten (einfach.html): Takt, Stärke, Größe, Farben, Richtung, an/aus
+  | { t: 'layer'; id: string; patch: { division?: number; intensity?: number; size?: number; color?: string; color2?: string; direction?: string; enabled?: boolean } }
+  | { t: 'remove'; id: string }
+  // Teller-Einstellungen (Farbe, Takt, Stärke)
+  | { t: 'discs'; patch: { color?: string; division?: number; intensity?: number } };
 
 /** Was die schlichte Fernbedienung zum Anzeigen braucht (kommt mit jedem Stand mit). */
 export interface Catalog {
   presets: string[];
   perPage: number;
-  effects: { id: string; name: string; group: string }[];
+  effects: { id: string; name: string; group: string; controls: string[]; sizeLabel?: string; colorLabels?: [string, string] }[];
+  divisions: { beats: number; label: string }[];
+  swatches: { hex: string; name: string }[];
   discModes: { id: string; name: string }[];
   colors: { id: string; name: string; hex: string }[];
 }

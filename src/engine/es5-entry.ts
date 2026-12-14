@@ -6,7 +6,7 @@
 import './es5-polyfills';
 import { DISCS, STRIP } from '../config/basement';
 import { LightEngine } from './engine';
-import { masterById } from './masterColor';
+import { applyMasterHex, masterById } from './masterColor';
 
-export { LightEngine, masterById };
+export { LightEngine, masterById, applyMasterHex };
 export const LAYOUT = { strip: STRIP.ledCount, discs: DISCS.centers.length, perDisc: DISCS.ledsPerDisc };

@@ -71,6 +71,24 @@ h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; f
 .grid button.look { height: 80px; font-size: 16px; white-space: normal; line-height: 1.15; }
 .colors button { width: 10%; height: 48px; border: 1px solid rgba(255,255,255,0.1); }
 .colors button.on { outline: 3px solid #e8e8ea; outline-offset: -3px; box-shadow: inset 0 0 0 5px #000; }
+.chips button { height: 52px; padding: 0 14px; font-size: 14px; letter-spacing: 0; }
+.chips button.sel { border-color: #e8e8ea; box-shadow: inset 0 0 0 1px #e8e8ea; background: #222226; }
+.chips button.off { color: #505058; }
+.chips i { display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px; }
+.editor { border: 1px solid #3a3a42; background: #111113; padding: 10px; margin-top: 6px; display: none; }
+.editor.open { display: block; }
+.ed-head { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-bottom: 4px; }
+.ed-head b { -webkit-flex: 1; flex: 1; font-size: 20px; letter-spacing: 1px; }
+.ed-head button { height: 48px; padding: 0 14px; margin-left: 6px; }
+.ed-head .on { background: #e8e8ea; color: #000; }
+.ed-label { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 10px 0 4px; font-weight: bold; }
+.seg button { height: 46px; -webkit-flex: 1; flex: 1; min-width: 0; padding: 0 4px; font-size: 14px; letter-spacing: 0; color: #7c7c85; }
+.seg button.on { background: #e8e8ea; color: #000; }
+.sw button { width: 7.3%; height: 42px; border: 1px solid rgba(255,255,255,0.12); }
+.sw button.on { outline: 3px solid #e8e8ea; outline-offset: -3px; box-shadow: inset 0 0 0 5px #000; }
+.slide { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.slide input { -webkit-flex: 1; flex: 1; height: 44px; }
+.slide span { width: 48px; text-align: right; color: #7c7c85; font-size: 14px; }
 .info { color: #505058; font-size: 11px; margin: 16px 0 24px; }
 @media (min-width: 900px) {
   .grid button { width: 15.6%; }
@@ -103,6 +121,10 @@ h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; f
   <h2>LOOKS</h2>
   <div class="row tabs" id="tabs"></div>
   <div class="row grid" id="looks"></div>
+
+  <h2>AKTIV · antippen zum Bearbeiten</h2>
+  <div class="row chips" id="chips"></div>
+  <div class="editor" id="editor"></div>
 
   <h2>EFFEKTE · antippen = an/aus</h2>
   <div class="row grid small" id="effects"></div>
@@ -157,10 +179,43 @@ h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; f
     xhr.send(JSON.stringify(body));
   }
 
+  // Eigene Eingaben sofort anzeigen; einen Stand vom Laptop erst übernehmen, wenn er alle
+  // gesendeten Befehle enthält (sonst springt die Anzeige kurz zurück).
+  var lastSent = 0;
+  var waitingSince = 0;
   function send(cmd) {
-    post({ op: 'cmd', cmd: cmd }, 8000, function (err) {
+    applyLocal(cmd);
+    waitingSince = Date.now();
+    post({ op: 'cmd', cmd: cmd }, 8000, function (err, data) {
       if (err) setStatus(false, err);
+      else if (data && data.seq > lastSent) lastSent = data.seq;
     });
+  }
+  function applyLocal(cmd) {
+    if (!state) return;
+    var i, k;
+    if (cmd.t === 'layer') {
+      for (i = 0; i < state.layers.length; i++) {
+        if (state.layers[i].id !== cmd.id) continue;
+        for (k in cmd.patch) {
+          if (k === 'enabled') state.layers[i].enabled = cmd.patch[k];
+          else state.layers[i].params[k] = cmd.patch[k];
+        }
+      }
+    } else if (cmd.t === 'remove') {
+      for (i = state.layers.length - 1; i >= 0; i--) if (state.layers[i].id === cmd.id) state.layers.splice(i, 1);
+    } else if (cmd.t === 'discs' && state.discs) {
+      for (k in cmd.patch) state.discs[k] = cmd.patch[k];
+    } else if (cmd.t === 'disc' && state.discs) {
+      state.discs.mode = cmd.mode;
+    } else if (cmd.t === 'color') {
+      state.masterColor = cmd.id;
+    } else if (cmd.t === 'set') {
+      state[cmd.key] = cmd.value;
+    } else {
+      return;
+    }
+    render();
   }
 
   function setStatus(ok, text) {
@@ -296,6 +351,8 @@ h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; f
 
     var activeFx = {};
     for (i = 0; i < (state.layers || []).length; i++) if (state.layers[i].enabled) activeFx[state.layers[i].effect] = true;
+    renderChips();
+    renderEditor();
     var hex = masterHex();
     setOn($('effects'), 'data-id', function (id) { return !!activeFx[id]; }, hex);
     var mode = state.discs ? state.discs.mode : '';
@@ -314,7 +371,10 @@ h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; f
       appOnline = !!data.appOnline;
       // Uhr des Geräts mit der Serverzeit abgleichen (alte iPads gehen oft etwas falsch).
       if (data.now) clockOffset = data.now - Date.now();
-      if (data.state && data.at > since) {
+      var stale = data.state && data.appOnline && data.state.ack < lastSent && Date.now() - waitingSince < 5000;
+      if (data.state && data.at > since && stale) {
+        since = data.at; // auf den nächsten (vollständigen) Stand warten
+      } else if (data.state && data.at > since) {
         since = data.at;
         state = data.state;
         if (state.catalog) catalog = state.catalog;
@@ -428,6 +488,164 @@ h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; f
   window.addEventListener('resize', function () { pvW = 0; }, false);
   window.addEventListener('orientationchange', function () { pvW = 0; }, false);
   var lastDraw = 0;
+
+  // ---- AKTIV + Editor: Takt, Stärke, Größe, Farbe, Richtung je Effekt (und Teller) ----
+  var selected = null; // Ebenen-ID oder 'discs'
+  var colorSlot = 'color';
+  var sliding = false; // während ein Regler gezogen wird, nicht neu aufbauen
+  var DIRS = [['fwd', '\u2192'], ['rev', '\u2190'], ['out', '\u2190 \u2192'], ['in', '\u2192 \u2190']];
+
+  function effectInfo(id) {
+    for (var i = 0; i < catalog.effects.length; i++) if (catalog.effects[i].id === id) return catalog.effects[i];
+    return { id: id, name: id, controls: [] };
+  }
+  function has(info, c) { return info.controls && info.controls.indexOf(c) >= 0; }
+  function shown(hex) {
+    if (window.KLEngine && K.applyMasterHex) return K.applyMasterHex(hex, K.masterById(state.masterColor));
+    return hex;
+  }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text) e.appendChild(document.createTextNode(text));
+    return e;
+  }
+  function label(parent, text) { parent.appendChild(el('div', 'ed-label', text)); }
+  function seg(parent, items, current, onPick) {
+    var row = el('div', 'row seg');
+    for (var i = 0; i < items.length; i++) {
+      (function (v, t) {
+        button(row, t, v === current ? 'on' : '', function () { onPick(v); });
+      })(items[i][0], items[i][1]);
+    }
+    parent.appendChild(row);
+  }
+  function slider(parent, value, onDone) {
+    var row = el('div', 'slide');
+    var input = el('input');
+    input.type = 'range'; input.min = '0'; input.max = '100'; input.value = String(Math.round(value * 100));
+    var out = el('span', '', Math.round(value * 100) + '%');
+    input.addEventListener('touchstart', function () { sliding = true; }, false);
+    input.addEventListener('mousedown', function () { sliding = true; }, false);
+    input.addEventListener('input', function () { out.innerHTML = input.value + '%'; }, false);
+    input.addEventListener('change', function () { sliding = false; onDone(input.value / 100); }, false);
+    // Losgelassen ohne Änderung: Editor wieder aktualisieren lassen.
+    function release() { setTimeout(function () { sliding = false; }, 400); }
+    input.addEventListener('touchend', release, false);
+    input.addEventListener('mouseup', release, false);
+    row.appendChild(input);
+    row.appendChild(out);
+    parent.appendChild(row);
+  }
+  function swatches(parent, current, onPick) {
+    var row = el('div', 'row sw');
+    for (var i = 0; i < catalog.swatches.length; i++) {
+      (function (sw) {
+        var b = button(row, '', sw.hex.toLowerCase() === String(current).toLowerCase() ? 'on' : '', function () { onPick(sw.hex); });
+        b.style.background = shown(sw.hex);
+        b.title = sw.name;
+      })(catalog.swatches[i]);
+    }
+    parent.appendChild(row);
+  }
+
+  function renderChips() {
+    var box = $('chips');
+    while (box.firstChild) box.removeChild(box.firstChild);
+    var layers = state.layers || [];
+    var exists = selected === 'discs';
+    var mode = state.discs ? state.discs.mode : 'off';
+    var d = button(box, '', 'chip' + (selected === 'discs' ? ' sel' : '') + (mode === 'off' ? ' off' : ''), function () { pick('discs'); });
+    var di = el('i'); di.style.background = mode === 'follow' ? '#8b8b95' : shown(state.discs ? state.discs.color : '#ff0000'); di.style.borderRadius = '6px';
+    d.appendChild(di); d.appendChild(document.createTextNode('Teller'));
+    for (var i = layers.length - 1; i >= 0; i--) {
+      (function (l) {
+        if (l.id === selected) exists = true;
+        var b = button(box, '', 'chip' + (l.id === selected ? ' sel' : '') + (l.enabled ? '' : ' off'), function () { pick(l.id); });
+        var dot = el('i'); dot.style.background = shown(l.params.color);
+        b.appendChild(dot);
+        b.appendChild(document.createTextNode(effectInfo(l.effect).name));
+      })(layers[i]);
+    }
+    if (!exists) selected = null;
+  }
+
+  function pick(id) {
+    selected = selected === id ? null : id;
+    colorSlot = 'color';
+    render();
+  }
+
+  function renderEditor() {
+    var box = $('editor');
+    if (sliding) return;
+    while (box.firstChild) box.removeChild(box.firstChild);
+    if (!selected) { box.className = 'editor'; return; }
+    box.className = 'editor open';
+    var head = el('div', 'ed-head');
+    var divs = [];
+    for (var i = 0; i < catalog.divisions.length; i++) {
+      var dv = catalog.divisions[i];
+      divs.push([dv.beats, dv.label.replace(' Takte', 'T').replace(' Takt', 'T')]);
+    }
+
+    if (selected === 'discs') {
+      var dsc = state.discs || {};
+      var timed = ['off', 'follow', 'glow'].indexOf(dsc.mode) < 0;
+      head.appendChild(el('b', '', 'Teller'));
+      button(head, 'SCHLIESSEN', '', function () { pick('discs'); });
+      box.appendChild(head);
+      if (dsc.mode !== 'off' && dsc.mode !== 'follow') {
+        label(box, 'FARBE');
+        swatches(box, dsc.color, function (hex) { send({ t: 'discs', patch: { color: hex } }); });
+      }
+      if (timed) {
+        label(box, 'TAKT');
+        seg(box, divs, dsc.division, function (v) { send({ t: 'discs', patch: { division: v } }); });
+      }
+      label(box, 'STÄRKE');
+      slider(box, dsc.intensity || 0, function (v) { send({ t: 'discs', patch: { intensity: v } }); });
+      return;
+    }
+
+    var layer = null;
+    for (i = 0; i < state.layers.length; i++) if (state.layers[i].id === selected) layer = state.layers[i];
+    if (!layer) { box.className = 'editor'; return; }
+    var info = effectInfo(layer.effect);
+    var id = layer.id;
+    head.appendChild(el('b', '', info.name));
+    button(head, layer.enabled ? 'AN' : 'AUS', layer.enabled ? 'on' : '', function () { send({ t: 'layer', id: id, patch: { enabled: !layer.enabled } }); });
+    button(head, 'ENTFERNEN', '', function () { selected = null; send({ t: 'remove', id: id }); render(); });
+    box.appendChild(head);
+
+    if (has(info, 'color')) {
+      label(box, 'FARBE');
+      if (has(info, 'color2')) {
+        var names = info.colorLabels || ['FARBE 1', 'FARBE 2'];
+        seg(box, [['color', names[0]], ['color2', names[1]]], colorSlot, function (v) { colorSlot = v; renderEditor(); });
+      }
+      var slot = has(info, 'color2') ? colorSlot : 'color';
+      swatches(box, layer.params[slot], function (hex) {
+        var patch = {};
+        patch[slot] = hex;
+        send({ t: 'layer', id: id, patch: patch });
+      });
+    }
+    if (has(info, 'division')) {
+      label(box, 'TAKT');
+      seg(box, divs, layer.params.division, function (v) { send({ t: 'layer', id: id, patch: { division: v } }); });
+    }
+    label(box, 'STÄRKE');
+    slider(box, layer.params.intensity, function (v) { send({ t: 'layer', id: id, patch: { intensity: v } }); });
+    if (has(info, 'size')) {
+      label(box, (info.sizeLabel || 'Länge').toUpperCase());
+      slider(box, layer.params.size, function (v) { send({ t: 'layer', id: id, patch: { size: v } }); });
+    }
+    if (has(info, 'direction')) {
+      label(box, 'RICHTUNG');
+      seg(box, DIRS, layer.params.direction, function (v) { send({ t: 'layer', id: id, patch: { direction: v } }); });
+    }
+  }
 
   // ---- BPM eintippen (Zahlenfeld) ----
   var padText = '';
