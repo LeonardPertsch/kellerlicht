@@ -34,6 +34,20 @@ export function attachView(v: FrameConsumer | null) {
   view = v;
 }
 
+/**
+ * Master-Helligkeit weich nachführen: Kommt ein neuer Wert (z. B. stufenweise vom iPad-Regler),
+ * blendet die Ausgabe in ~0,1 s dorthin über statt zu springen. Blackout bleibt sofort.
+ */
+let shownMaster = store.get().master;
+let masterAt = 0;
+function smoothMaster(target: number, ms: number) {
+  const dt = masterAt ? Math.min(100, ms - masterAt) : 100;
+  masterAt = ms;
+  shownMaster += (target - shownMaster) * (1 - Math.exp(-dt / 70));
+  if (Math.abs(target - shownMaster) < 0.002) shownMaster = target;
+  return shownMaster;
+}
+
 /** Auf der Webseite (iPad) reichen 30 Bilder pro Sekunde – schont alte Geräte. */
 const MIN_FRAME_MS = import.meta.env.VITE_LITE === '1' ? 1000 / 30 - 2 : 0;
 let lastFrame = 0;
@@ -52,7 +66,7 @@ function loop() {
     bpm: clock.bpm,
     time: ms,
     layers: s.layers,
-    master: s.master,
+    master: smoothMaster(s.master, ms),
     blackout: s.blackout,
     holdFlash: s.holdFlash,
     holdStrobe: s.holdStrobe,

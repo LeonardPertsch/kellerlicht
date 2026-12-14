@@ -42,6 +42,11 @@ export class RemoteClient {
       if (!changed.length) return;
       const patch = Object.fromEntries(changed.map((k) => [k, s[k]])) as Partial<LookFields>;
       this.remember();
+      // Nur der Master-Regler bewegt sich (Ziehen): höchstens alle 100 ms senden, den letzten Wert sicher.
+      if (changed.length === 1 && changed[0] === 'master') {
+        this.sendMasterThrottled(s.master);
+        return;
+      }
       // Ein neu geladener Look (andere Auswahl) wird beim Laptop kurz überblendet.
       this.send({ t: 'patch', patch, fade: changed.includes('active') && !s.dirty });
     });
@@ -80,6 +85,21 @@ export class RemoteClient {
     } catch {
       // ohne Freigabe (z. B. ältere Safari-Version) läuft es trotzdem, nur der Bildschirm kann ausgehen
     }
+  }
+
+  private masterLast = 0;
+  private masterTimer: ReturnType<typeof setTimeout> | undefined;
+  private masterValue = 0;
+  private sendMasterThrottled(value: number) {
+    this.masterValue = value;
+    const flush = () => {
+      this.masterTimer = undefined;
+      this.masterLast = Date.now();
+      this.send({ t: 'patch', patch: { master: this.masterValue } });
+    };
+    const wait = 100 - (Date.now() - this.masterLast);
+    if (wait <= 0) flush();
+    else if (!this.masterTimer) this.masterTimer = setTimeout(flush, wait);
   }
 
   subscribe(fn: () => void) {

@@ -7,6 +7,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Kellerlicht">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="76x76" href="apple-touch-icon-76.png">
+<link rel="apple-touch-icon" sizes="120x120" href="apple-touch-icon-120.png">
+<link rel="apple-touch-icon" sizes="152x152" href="apple-touch-icon-152.png">
+<link rel="apple-touch-icon" sizes="167x167" href="apple-touch-icon-167.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-180.png">
 <link rel="icon" type="image/png" href="favicon.png">
 <title>Kellerlicht</title>
 <!--
@@ -728,12 +733,36 @@ body.standalone { padding-top: 20px; } /* Vollbild vom Home-Bildschirm: Platz f�
   onHold($('flash'), function () { send({ t: 'set', key: 'holdFlash', value: true }); }, function () { send({ t: 'set', key: 'holdFlash', value: false }); });
   onHold($('strobe'), function () { send({ t: 'set', key: 'holdStrobe', value: true }); }, function () { send({ t: 'set', key: 'holdStrobe', value: false }); });
 
+  // Master-Helligkeit: schon beim Ziehen schicken (höchstens alle 100 ms), beim Loslassen den
+  // Endwert. Die App blendet weich auf den neuen Wert über, die Vorschau hier folgt sofort.
   var masterDragging = false;
   var m = $('master');
+  var mLast = 0;
+  var mTimer = null;
+  var mPending = null;
+  function flushMaster() {
+    if (mTimer) { clearTimeout(mTimer); mTimer = null; }
+    mLast = Date.now();
+    if (mPending !== null) {
+      send({ t: 'set', key: 'master', value: mPending });
+      mPending = null;
+    }
+  }
+  function sendMaster(v, final) {
+    mPending = v;
+    var wait = 100 - (Date.now() - mLast);
+    if (final || wait <= 0) flushMaster();
+    else if (!mTimer) mTimer = setTimeout(flushMaster, wait);
+  }
   m.addEventListener('touchstart', function () { masterDragging = true; }, false);
+  m.addEventListener('mousedown', function () { masterDragging = true; }, false);
+  function masterRelease() { setTimeout(function () { masterDragging = false; }, 400); }
+  m.addEventListener('touchend', masterRelease, false);
+  m.addEventListener('mouseup', masterRelease, false);
+  m.addEventListener('input', function () { masterDragging = true; sendMaster(m.value / 100, false); }, false);
   m.addEventListener('change', function () {
     masterDragging = false;
-    send({ t: 'set', key: 'master', value: m.value / 100 });
+    sendMaster(m.value / 100, true);
   }, false);
 
   // ---- Vollbild & wach halten ----

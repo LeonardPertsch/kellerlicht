@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c0b0b"/>
+      <stop offset="0.55" stop-color="#0b0b0d"/>
+      <stop offset="1" stop-color="#050506"/>
+    </linearGradient>
+    <radialGradient id="spill" cx="0.5" cy="0.25" r="0.6">
+      <stop offset="0" stop-color="#ff2a1f" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ff2a1f" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="dish" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff3b2e" stop-opacity="0.85"/>
+      <stop offset="0.35" stop-color="#ff2a1f" stop-opacity="0.55"/>
+      <stop offset="0.75" stop-color="#7a0f0a" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#1a1a1e" stop-opacity="1"/>
+    </radialGradient>
+    <filter id="wide" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="30"/></filter>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="10"/></filter>
+    <path id="strip" fill="none" stroke-linecap="round" stroke-linejoin="round"
+      d="M 120 150 C 130 300 230 360 320 330 C 410 300 420 210 360 215 C 300 220 310 330 410 360 C 510 390 590 330 600 260 C 607 205 550 200 550 250 C 550 310 640 340 700 305 C 760 270 790 220 904 150"/>
+    <g id="disc">
+      <circle r="118" fill="url(#dish)" stroke="#3a3a44" stroke-width="6"/>
+      <circle r="118" fill="none" stroke="#ff2a1f" stroke-width="10" opacity="0.35" filter="url(#soft)"/>
+      <g fill="#ffd2cc">
+        <circle cx="0" cy="-46" r="9"/><circle cx="23" cy="-40" r="9"/><circle cx="40" cy="-23" r="9"/>
+        <circle cx="46" cy="0" r="9"/><circle cx="40" cy="23" r="9"/><circle cx="23" cy="40" r="9"/>
+        <circle cx="0" cy="46" r="9"/><circle cx="-23" cy="40" r="9"/><circle cx="-40" cy="23" r="9"/>
+        <circle cx="-46" cy="0" r="9"/><circle cx="-40" cy="-23" r="9"/><circle cx="-23" cy="-40" r="9"/>
+      </g>
+      <circle r="58" fill="none" stroke="#ff2a1f" stroke-width="22" opacity="0.55" filter="url(#soft)"/>
+    </g>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#spill)"/>
+  <line x1="0" y1="150" x2="1024" y2="150" stroke="#ffffff" stroke-opacity="0.14" stroke-width="6"/>
+  <use href="#strip" stroke="#ff2a1f" stroke-width="80" filter="url(#wide)" opacity="0.85"/>
+  <use href="#strip" stroke="#ff3b2e" stroke-width="40" filter="url(#soft)"/>
+  <use href="#strip" stroke="#ff4a3a" stroke-width="26"/>
+  <use href="#strip" stroke="#ffb3a8" stroke-width="10"/>
+  <use href="#disc" x="362" y="560"/>
+  <use href="#disc" x="662" y="560"/>
+  <use href="#disc" x="362" y="830"/>
+  <use href="#disc" x="662" y="830"/>
+</svg>
