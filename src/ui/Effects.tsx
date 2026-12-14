@@ -78,8 +78,8 @@ function DiscPad({ mode, name }: { mode: DiscMode; name: string }) {
   );
 }
 
-const Label = ({ text, span }: { text: string; span: number }) => (
-  <div className="group-label" style={{ gridColumn: `span ${span}` }}>
+const Label = ({ text, span, className = '' }: { text: string; span: number; className?: string }) => (
+  <div className={`group-label ${className}`} style={{ gridColumn: `span ${span}` }}>
     {text}
   </div>
 );
@@ -111,7 +111,7 @@ export function Effects() {
         <span className="x">×</span>
         <span>Alles aus</span>
       </button>
-      <Label text="TELLER · antippen = Modus, nochmal = aus" span={11} />
+      <Label text="TELLER · antippen = Modus, nochmal = aus" span={11} className="disc-label" />
       {DISC_MODES.filter((m) => m.id !== 'off').map((m) => (
         <DiscPad key={m.id} mode={m.id} name={m.name} />
       ))}

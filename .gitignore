@@ -4,3 +4,4 @@ release
 smoke.png
 .DS_Store
 *.log
+*.local

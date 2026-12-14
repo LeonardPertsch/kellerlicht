@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { DISCS, STRIP } from '../config/basement';
 import { attachView } from '../runtime';
-import { BasementView, type ViewName } from '../scene/BasementView';
+import type { BasementView, ViewName } from '../scene/BasementView';
+import { LITE } from '../lite';
+import { FlatView } from './FlatView';
 import { togglePreview3d } from '../state/actions';
 import { useStore } from '../state/store';
+
+/** 3D-Code nur in der Desktop-App – in der Website-Variante wird er gar nicht erst mitgebaut. */
+// Bewusst direkt auf die Build-Variable geprüft, damit der Bundler den Zweig entfernt.
+const loadBasementView = import.meta.env.VITE_LITE === '1' ? null : () => import('../scene/BasementView');
 
 /** 3D-Keller mit Lichterkette. */
 function Basement() {
@@ -13,12 +19,19 @@ function Basement() {
   const [viewName, setViewName] = useState<ViewName>('room');
 
   useEffect(() => {
-    const v = new BasementView(host.current!);
-    view.current = v;
-    attachView(v);
+    // Three.js erst laden, wenn die 3D-Ansicht wirklich gebraucht wird.
+    let v: BasementView | null = null;
+    let cancelled = false;
+    void loadBasementView?.().then(({ BasementView: View }) => {
+      if (cancelled) return;
+      v = new View(host.current!);
+      view.current = v;
+      attachView(v);
+    });
     return () => {
+      cancelled = true;
       attachView(null);
-      v.dispose();
+      v?.dispose();
     };
   }, []);
 
@@ -121,5 +134,6 @@ function drawRings(ctx: CanvasRenderingContext2D, frame: Uint8Array, offset: num
 
 export function Preview() {
   const on = useStore((s) => s.preview3d);
+  if (LITE) return <FlatView />;
   return on ? <Basement /> : <StripMonitor />;
 }

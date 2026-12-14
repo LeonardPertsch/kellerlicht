@@ -295,3 +295,54 @@ input { user-select: text; -webkit-user-select: text; }
 .found { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; background: var(--cell); border: 1px solid var(--line); }
 .found-name { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .found-name small { color: var(--muted); }
+
+/* ---------- Website-Variante (Lite): 2D-Ansicht ---------- */
+.preview.flat { min-height: 220px; }
+.flat-sharp, .flat-glow { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.flat-glow { filter: blur(10px) brightness(1.6); opacity: 0.85; }
+.flat-sharp { mix-blend-mode: screen; }
+.flat-label-discs { position: absolute; left: 12px; top: 38%; font-size: 10px; letter-spacing: 0.14em; color: #5a5a62; pointer-events: none; }
+.lite-note { display: flex; flex-direction: column; align-items: flex-end; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: var(--muted); }
+.lite-note small { font-weight: 500; letter-spacing: 0.04em; color: var(--dim); }
+.app.lite { --cell-h: clamp(54px, 7.4vh, 84px); }
+
+/* ---------- Schmale Bildschirme (Website auf dem Handy/Tablet) ---------- */
+@media (max-width: 900px) {
+  html, body, #root { height: auto; overflow: auto; }
+  .app { height: auto; min-height: 100vh; grid-template-rows: auto auto; }
+  .topbar { flex-wrap: wrap; gap: 6px; }
+  .master { order: 10; flex: 1 1 100%; max-width: none; margin-left: 0; }
+  .lite-note { display: none; }
+  .body { grid-template-columns: 1fr; }
+  .main-col { grid-template-rows: auto auto auto; }
+  .preview, .preview.flat { height: 300px; }
+  .section-head { flex-wrap: wrap; height: auto; }
+  .section-head .hint { display: none; }
+  .look-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .effects { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .group-label { display: none; }
+  .group-label.disc-label { display: block; grid-column: 1 / -1 !important; padding-top: 6px; }
+  .layer-list { max-height: none; }
+  .settings { margin-top: 0; }
+}
+
+/* ---------- Fernbedienung ---------- */
+.remote-dialog { width: min(820px, 94vw); }
+.remote-body { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
+.remote-qr { width: 300px; height: 300px; background: #fff; display: flex; align-items: center; justify-content: center; }
+.remote-qr img { width: 100%; height: 100%; image-rendering: pixelated; }
+.remote-qr span { color: #000; font-weight: 700; }
+.remote-info { display: flex; flex-direction: column; gap: 10px; }
+.remote-status { margin: 0; display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.remote-link { margin: 0; font-size: 11px; color: var(--dim); word-break: break-all; user-select: text; -webkit-user-select: text; }
+.remote-field { display: flex; flex-direction: column; gap: 4px; }
+.remote-field span { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; color: var(--muted); }
+.remote-field input { height: 48px; padding: 0 12px; background: #000; color: var(--text); border: 1px solid #3a3a42; font: inherit; font-size: 14px; outline: none; }
+.remote-bar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; border-bottom: 1px solid var(--line); }
+.remote-bar.ok { color: #3ddc84; }
+.remote-bar.off { color: #ffb347; }
+.app:has(.remote-bar) { grid-template-rows: 72px auto minmax(0, 1fr); }
+@media (max-width: 900px) {
+  .remote-body { grid-template-columns: 1fr; }
+  .app:has(.remote-bar) { grid-template-rows: auto auto auto; }
+}

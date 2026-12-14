@@ -86,6 +86,31 @@ begrenzt WLED selbst auf denselben Wert. Zum Vergleich: 300 LEDs voll weiß ≈ 
 
 Unter Windows fragt die Firewall beim ersten Suchen nach Zugriff – für *private Netzwerke* erlauben.
 
+## Handy als Fernbedienung (über die Website)
+
+Die Desktop-App am DJ-Pult bleibt die Brücke zu den Lichtern. Handys steuern sie über die
+Kellerlicht-Webseite, auch aus einem anderen Netz: Die App baut die Verbindung **von innen nach
+außen** zu einem kleinen PHP-Relais auf dem Webserver auf (`api/kellerlicht.php`), die Handys schicken
+ihre Befehle dorthin. Die Animationen rechnet weiter die App – schläft ein Handy ein, laufen die
+Lichter einfach weiter.
+
+**Webseite bauen:** `npm run build:web` legt eine leichte Variante ohne 3D (nur Kette und Teller in 2D,
+fürs Handy optimiert) nach `../nas-website/kellerlicht/`. Zusammen mit `nas-website/api/kellerlicht.php`
+auf den Webserver laden; das Relais braucht PHP und einen beschreibbaren Ordner `uploads/`.
+
+**Verbinden:** In der App oben **HANDY** → Adresse der Kellerlicht-Webseite eintragen (endet auf
+`/kellerlicht/`), **AN**. Der Punkt wird grün, sobald die App mit dem Relais verbunden ist. Den
+QR-Code mit dem Handy scannen – die Seite öffnet sich als Fernbedienung („Laptop verbunden“). Alles
+außer Geräten und 3D-Ansicht lässt sich vom Handy steuern: Presets, eigene Looks, Effekte, Teller,
+BPM/Tap/Sync, Masterfarbe, Master, Blackout, Halten. Mehrere Handys gleichzeitig gehen auch.
+
+Wer den QR-Code hat, kann steuern, solange die App läuft und die Fernbedienung an ist.
+**NEUER CODE** macht alte Links ungültig. SYNC vom Handy hat die Verzögerung des Internets
+(meist 0,1–0,3 s) – für exaktes Sync am Laptop drücken.
+
+Ohne `?s=…` im Link zeigt die Webseite nur eine Vorschau zum Ausprobieren.
+Die Adresse lässt sich für eigene Builds in `.env.local` vorbelegen (`VITE_REMOTE_URL=…`).
+
 ## Bedienung
 
 - **Presets**: 48 fertige Looks auf drei Seiten. *Ruhig*: Neon Bar, Glut, Lava, Atem, Tiefrot,
@@ -159,6 +184,7 @@ src/engine/          reines TypeScript, kein React/Three
   safety.ts          Strobe-Grenze
 src/scene/           Three.js-Keller mit DJ-Tisch, Spline + LED-Verteilung
 src/output/          Ausgabe an die WLED-Geräte, Strombegrenzung
+src/remote/          Fernbedienung übers Webserver-Relais (App als Host, Handy als Client)
 src/state/           Store, Aktionen, Persistenz
 src/ui/              Pult-Oberfläche
 tests/               Vitest
@@ -187,12 +213,15 @@ WLED-JSON-API, DDP) an die WLED-Geräte.
 ## Was wirklich getestet ist
 
 - **macOS (Apple Silicon, Electron 45):** App startet aus dem Quellcode und installiert, Keller mit Kette,
-  DJ-Tisch und 300 LEDs wird gerendert, Typecheck und alle 42 Tests grün.
+  DJ-Tisch und 300 LEDs wird gerendert, Typecheck und alle 43 Tests grün.
 - **Oberfläche im Browser (Chromium) bei 1280 × 770:** Presets, Effekte, eigene Looks, Masterfarbe,
   BPM-Eingabe, 3D an/aus – nichts wird abgeschnitten, 60 fps. Bedient mit Maus, nicht per Touchscreen.
 - **WLED:** gegen ein simuliertes WLED-Gerät getestet (Suche per mDNS, Einrichten über die JSON-API,
   DDP-Pakete), dazu ein Durchlauf der echten App, die an das simulierte Gerät sendet. Mit echten
   ESP32 und LEDs ist es noch nicht ausprobiert.
+- **Fernbedienung:** lokal komplett durchgespielt – PHP-Relais (PHP 8.2), Desktop-App als Brücke,
+  zwei Browser-Tabs als Handys: Presets, BPM, Teller und Masterfarbe kommen in beiden Richtungen an.
+  Auf dem echten NAS noch nicht.
 - **Windows:** Installer und portable .exe werden fehlerfrei gebaut (auf dem Mac erzeugt). Die App
   selbst wurde noch nicht auf einem echten Windows-Gerät mit Touchscreen gestartet.
 - Nicht automatisch prüfbar: ob die Effekte hörbar auf dem Beat eines laufenden Songs liegen –

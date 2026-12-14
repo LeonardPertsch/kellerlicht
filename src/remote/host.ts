@@ -1,0 +1,144 @@
+import { clock } from '../runtime';
+import { store } from '../state/store';
+import { apiUrl, callApi, LOOK_KEYS, sleep, type HostState, type LookFields, type RemoteCmd } from './protocol';
+
+export interface HostStatus {
+  /** verbunden mit dem NAS-Relais */
+  online: boolean;
+  error: string;
+  /** Zeitpunkt des letzten Befehls von einem Handy (ms) */
+  lastCmd: number;
+}
+
+/**
+ * Desktop-App als Brücke: meldet sich beim Relais an, holt Befehle der Handys ab (Long-Polling)
+ * und legt bei jeder Änderung den eigenen Stand dort ab.
+ */
+export class RemoteHost {
+  private api = '';
+  private session = '';
+  private running = false;
+  private ack = 0;
+  private pushTimer: ReturnType<typeof setTimeout> | undefined;
+  private beat: ReturnType<typeof setInterval> | undefined;
+  private unsub: (() => void)[] = [];
+  private gen = 0;
+  status: HostStatus = { online: false, error: '', lastCmd: 0 };
+  private listeners = new Set<() => void>();
+
+  start(pageUrl: string, session: string) {
+    this.stop();
+    if (!pageUrl || !session) return;
+    this.api = apiUrl(pageUrl);
+    this.session = session;
+    this.running = true;
+    const gen = ++this.gen;
+    let last: Partial<LookFields> = {};
+    this.unsub.push(
+      store.subscribe(() => {
+        const s = store.get();
+        if (LOOK_KEYS.some((k) => s[k] !== last[k])) {
+          last = Object.fromEntries(LOOK_KEYS.map((k) => [k, s[k]]));
+          this.schedulePush();
+        }
+      }),
+      clock.subscribe(() => this.schedulePush()),
+    );
+    this.beat = setInterval(() => this.schedulePush(0), 5000);
+    void this.loop(gen);
+  }
+
+  stop() {
+    this.running = false;
+    this.gen++;
+    this.unsub.forEach((u) => u());
+    this.unsub = [];
+    clearInterval(this.beat);
+    clearTimeout(this.pushTimer);
+    this.setStatus({ online: false, error: '' });
+  }
+
+  subscribe(fn: () => void) {
+    this.listeners.add(fn);
+    return () => {
+      this.listeners.delete(fn);
+    };
+  }
+
+  private setStatus(p: Partial<HostStatus>) {
+    this.status = { ...this.status, ...p };
+    this.listeners.forEach((l) => l());
+  }
+
+  private schedulePush(delay = 120) {
+    clearTimeout(this.pushTimer);
+    this.pushTimer = setTimeout(() => void this.push(), delay);
+  }
+
+  private snapshot(): HostState {
+    const s = store.get();
+    const look = Object.fromEntries(LOOK_KEYS.map((k) => [k, s[k]])) as unknown as LookFields;
+    return { ...look, bpm: clock.bpm, beat: clock.beatAt(), wall: Date.now(), ack: this.ack };
+  }
+
+  private async push() {
+    if (!this.running) return;
+    try {
+      await callApi(this.api, { op: 'push', s: this.session, state: this.snapshot() });
+    } catch {
+      // nächster Versuch beim nächsten Push oder Herzschlag
+    }
+  }
+
+  private apply(cmd: RemoteCmd) {
+    if (cmd.t === 'bpm') clock.setBpm(cmd.bpm);
+    else if (cmd.t === 'sync') clock.sync();
+    else if (cmd.t === 'patch') {
+      const patch = cmd.patch;
+      store.set((s) => {
+        const layers = patch.layers ?? s.layers;
+        const keepSel = s.selectedId === 'discs' || layers.some((l) => l.id === s.selectedId);
+        return {
+          ...patch,
+          selectedId: keepSel ? s.selectedId : (layers[layers.length - 1]?.id ?? null),
+          ...(cmd.fade ? { fadeFrom: s.layers, fadeDiscs: s.discs, fadeAt: performance.now() } : {}),
+        };
+      });
+    }
+  }
+
+  private async loop(gen: number) {
+    while (this.running && gen === this.gen) {
+      try {
+        await callApi(this.api, { op: 'hello', s: this.session });
+        this.setStatus({ online: true, error: '' });
+        await this.push();
+        while (this.running && gen === this.gen) {
+          const r = await callApi<{ seq: number; cmds: { seq: number; cmd: RemoteCmd }[] }>(this.api, {
+            op: 'pull',
+            s: this.session,
+            after: this.ack,
+          });
+          if (gen !== this.gen) return;
+          if (r.seq < this.ack) this.ack = 0; // Relais neu aufgesetzt
+          for (const c of r.cmds) {
+            if (c.seq <= this.ack) continue;
+            this.apply(c.cmd);
+            this.ack = c.seq;
+          }
+          if (r.cmds.length) {
+            this.setStatus({ lastCmd: Date.now() });
+            this.schedulePush(0);
+          }
+          if (!this.status.online) this.setStatus({ online: true, error: '' });
+        }
+      } catch (err) {
+        if (gen !== this.gen) return;
+        this.setStatus({ online: false, error: err instanceof Error ? err.message : String(err) });
+        await sleep(3000);
+      }
+    }
+  }
+}
+
+export const remoteHost = new RemoteHost();

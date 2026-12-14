@@ -5,6 +5,8 @@ import { setMaster, toggleBlackout } from '../state/actions';
 import { useStore } from '../state/store';
 import { RepeatButton, Slider } from './controls';
 import { DevicesDialog, DeviceStatus } from './Devices';
+import { RemoteDialog, RemoteDot } from './Remote';
+import { LITE } from '../lite';
 
 function BeatDots() {
   const dots = useRef<(HTMLSpanElement | null)[]>([]);
@@ -96,6 +98,7 @@ export function TopBar() {
   const blackout = useStore((s) => s.blackout);
   const [pad, setPad] = useState(false);
   const [devices, setDevices] = useState(false);
+  const [remote, setRemote] = useState(false);
   const [tapFlash, setTapFlash] = useState(false);
 
   return (
@@ -130,10 +133,23 @@ export function TopBar() {
         <Slider value={master} onChange={setMaster} format={(v) => `${Math.round(v * 100)}%`} />
       </div>
 
-      <button className="btn devices-btn" onClick={() => setDevices(true)}>
-        <DeviceStatus />
-        GERÄTE
-      </button>
+      {LITE ? (
+        <div className="lite-note" title="Die echten LEDs steuert die Desktop-App">
+          ONLINE-VORSCHAU
+          <small>Lichter steuert die App</small>
+        </div>
+      ) : (
+        <>
+          <button className="btn devices-btn" onClick={() => setRemote(true)}>
+            <RemoteDot />
+            HANDY
+          </button>
+          <button className="btn devices-btn" onClick={() => setDevices(true)}>
+            <DeviceStatus />
+            GERÄTE
+          </button>
+        </>
+      )}
 
       <button className={`blackout ${blackout ? 'on' : ''}`} onClick={toggleBlackout}>
         BLACKOUT
@@ -141,6 +157,7 @@ export function TopBar() {
 
       {pad && <NumPad onClose={() => setPad(false)} />}
       {devices && <DevicesDialog onClose={() => setDevices(false)} />}
+      {remote && <RemoteDialog onClose={() => setRemote(false)} />}
     </header>
   );
 }

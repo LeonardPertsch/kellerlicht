@@ -43,6 +43,8 @@ export interface AppState {
   devices: { strip: Device | null; discs: Device | null };
   /** An die Geräte senden (an/aus). */
   outputOn: boolean;
+  /** Fernbedienung übers NAS: Adresse der Kellerlicht-Webseite, geheimer Sitzungscode, an/aus. */
+  remote: { url: string; session: string; on: boolean };
   /** 3D-Kellervorschau an (sonst nur ein schlanker LED-Monitor – spart Grafikleistung). */
   preview3d: boolean;
 }
@@ -67,6 +69,15 @@ function readDevice(d: unknown): Device | null {
 function readDevices(raw: unknown): AppState['devices'] {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   return { strip: readDevice(r.strip), discs: readDevice(r.discs) };
+}
+
+function readRemote(raw: unknown): AppState['remote'] {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<AppState['remote']>;
+  return {
+    url: typeof r.url === 'string' && r.url ? r.url : (import.meta.env.VITE_REMOTE_URL ?? ''),
+    session: typeof r.session === 'string' ? r.session : '',
+    on: r.on === true,
+  };
 }
 
 function load(): AppState {
@@ -114,6 +125,7 @@ function load(): AppState {
     discs: raw.discs ? sanitizeDiscs(raw.discs) : { ...DEFAULT_DISCS },
     devices: readDevices(raw.devices),
     outputOn: raw.outputOn !== false,
+    remote: readRemote(raw.remote),
     preview3d: raw.preview3d !== false,
   };
 }
@@ -124,11 +136,11 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function flush() {
   clearTimeout(saveTimer);
-  const { layers, own, master, bpm, active, dirty, masterColor, preview3d, discs, devices, outputOn } = state;
-  saveRaw({ version: 2, presetSet: 2, layers, own, master, bpm, active, dirty, masterColor, preview3d, discs, devices, outputOn });
+  const { layers, own, master, bpm, active, dirty, masterColor, preview3d, discs, devices, outputOn, remote } = state;
+  saveRaw({ version: 2, presetSet: 2, layers, own, master, bpm, active, dirty, masterColor, preview3d, discs, devices, outputOn, remote });
 }
 
-const PERSISTED: (keyof AppState)[] = ['layers', 'own', 'master', 'bpm', 'active', 'dirty', 'masterColor', 'preview3d', 'discs', 'devices', 'outputOn'];
+const PERSISTED: (keyof AppState)[] = ['layers', 'own', 'master', 'bpm', 'active', 'dirty', 'masterColor', 'preview3d', 'discs', 'devices', 'outputOn', 'remote'];
 
 export const store = {
   get: () => state,

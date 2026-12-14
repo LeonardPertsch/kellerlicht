@@ -18,6 +18,8 @@ export class BeatClock {
   private anchorBeat = 0;
   private _bpm: number;
   private taps: number[] = [];
+  /** Zählt SYNC-Drücke (damit eine Fernbedienung sie weitergeben kann). */
+  syncCount = 0;
   private listeners = new Set<() => void>();
 
   constructor(bpm = 120, private readonly now: Now = () => performance.now()) {
@@ -57,6 +59,7 @@ export class BeatClock {
     this.anchorBeat = Math.round(this.beatAt(ms) / 4) * 4;
     this.anchorMs = ms;
     this.taps = [];
+    this.syncCount++;
     this.emit();
   }
 
@@ -71,6 +74,17 @@ export class BeatClock {
       this._bpm = clampBpm(60000 / (span / (this.taps.length - 1)));
     }
     this.anchorBeat = Math.round(this.beatAt(ms));
+    this.anchorMs = ms;
+    this.emit();
+  }
+
+  /** Tempo und Beat-Position übernehmen (z. B. vom Laptop, wenn dies eine Fernbedienung ist). */
+  align(bpm: number, beat: number, ms = this.now()) {
+    const next = clampBpm(bpm);
+    const drift = Math.abs(this.beatAt(ms) - beat);
+    if (next === this._bpm && drift < 0.04) return;
+    this._bpm = next;
+    this.anchorBeat = beat;
     this.anchorMs = ms;
     this.emit();
   }

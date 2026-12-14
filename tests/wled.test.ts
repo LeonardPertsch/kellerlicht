@@ -112,3 +112,11 @@ describe('mit einem simulierten WLED-Gerät', () => {
     expect(list.some((d: { name: string }) => d.name === 'WLED-Test')).toBe(true);
   }, 8000);
 });
+
+describe('Fernbedienung', () => {
+  it('findet das Relais-Skript neben der Kellerlicht-Seite', async () => {
+    const { apiUrl } = await import('../src/remote/protocol');
+    expect(apiUrl('https://example.org/kellerlicht/')).toBe('https://example.org/api/kellerlicht.php');
+    expect(apiUrl('https://example.org/kellerlicht')).toBe('https://example.org/api/kellerlicht.php');
+  });
+});
