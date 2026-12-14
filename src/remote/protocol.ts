@@ -34,6 +34,7 @@ export const LOOK_KEYS: (keyof LookFields)[] = [
 ];
 
 export interface HostState extends LookFields {
+  catalog?: Catalog;
   bpm: number;
   /** Beat-Position zur Uhrzeit `wall` (Date.now()) – zum Mitlaufen der Animationen auf dem Handy. */
   beat: number;
@@ -45,7 +46,25 @@ export interface HostState extends LookFields {
 export type RemoteCmd =
   | { t: 'patch'; patch: Partial<LookFields>; fade?: boolean }
   | { t: 'bpm'; bpm: number }
-  | { t: 'sync' };
+  | { t: 'sync' }
+  // Einfache Befehle für die schlichte Fernbedienung (einfach.html, alte iPads):
+  | { t: 'preset'; idx: number }
+  | { t: 'own'; idx: number }
+  | { t: 'pad'; effect: string }
+  | { t: 'clear' }
+  | { t: 'disc'; mode: string }
+  | { t: 'color'; id: string }
+  | { t: 'set'; key: 'blackout' | 'master' | 'holdFlash' | 'holdStrobe'; value: boolean | number }
+  | { t: 'nudge'; delta: number };
+
+/** Was die schlichte Fernbedienung zum Anzeigen braucht (kommt mit jedem Stand mit). */
+export interface Catalog {
+  presets: string[];
+  perPage: number;
+  effects: { id: string; name: string; group: string }[];
+  discModes: { id: string; name: string }[];
+  colors: { id: string; name: string; hex: string }[];
+}
 
 /** Adresse des Relais-Skripts zu einer Kellerlicht-Seite, z. B. https://…/kellerlicht/ → https://…/api/kellerlicht.php */
 export function apiUrl(pageUrl: string): string {

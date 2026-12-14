@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Kellerlicht">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<title>Kellerlicht</title>
+<!--
+  Schlichte Fernbedienung für alte Geräte (z. B. iPad mini 1 mit iOS 9).
+  Bewusst ohne Bibliotheken, ohne Grid, ohne modernes JavaScript: nur Knöpfe, die Befehle an die
+  Kellerlicht-App am Laptop schicken. Den Stand (Preset, BPM, Teller …) liest sie vom Server zurück.
+-->
+<style>
+* { -webkit-box-sizing: border-box; box-sizing: border-box; border-radius: 0; }
+html, body { margin: 0; padding: 0; background: #0a0a0b; color: #e8e8ea; }
+body { font: 14px/1.2 -apple-system, Helvetica, Arial, sans-serif; -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none; -webkit-tap-highlight-color: rgba(0,0,0,0); -webkit-text-size-adjust: 100%; }
+button { font: inherit; color: inherit; background: #18181b; border: 1px solid #2a2a2f; margin: 0;
+  -webkit-appearance: none; cursor: pointer; font-weight: bold; letter-spacing: 1px; }
+button:active { background: #2a2a30; }
+.wrap { padding: 8px; }
+.row { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -3px; }
+.row > * { margin: 3px; }
+.status { padding: 10px 12px; font-weight: bold; letter-spacing: 1px; font-size: 12px; border-bottom: 1px solid #2a2a2f; color: #ffb347; }
+.status.ok { color: #3ddc84; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 5px; background: #ffb347; margin-right: 8px; }
+.status.ok .dot { background: #3ddc84; }
+.top button { height: 60px; min-width: 60px; font-size: 16px; }
+.bpm { height: 60px; width: 120px; background: #000; border: 1px solid #2a2a2f; text-align: center; padding-top: 8px; }
+.bpm b { display: block; font-size: 28px; }
+.bpm small { font-size: 9px; letter-spacing: 3px; color: #7c7c85; }
+.blackout { border: 2px solid #ff2a2a !important; color: #ff2a2a; padding: 0 16px; }
+.blackout.on { background: #ff2a2a; color: #000; }
+.flex1 { -webkit-flex: 1; flex: 1; }
+.master { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; height: 60px; padding: 0 8px; border: 1px solid #2a2a2f; background: #111113; }
+.master span { font-size: 10px; letter-spacing: 2px; color: #7c7c85; margin-right: 10px; }
+.master input { -webkit-flex: 1; flex: 1; height: 44px; }
+.hold { padding: 0 16px; border-style: dashed !important; }
+.hold.on { background: #fff; color: #000; }
+h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; font-weight: bold; }
+.tabs button { height: 44px; padding: 0 14px; color: #7c7c85; }
+.tabs button.on { background: #e8e8ea; color: #000; }
+.grid button { height: 58px; width: 23.5%; font-size: 13px; letter-spacing: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 6px; }
+.grid.small button { height: 52px; }
+.grid button.on { background: #ff2a2a; color: #000; border-color: #ff2a2a; }
+.grid button.look.on { background: #e8e8ea; border-color: #e8e8ea; }
+.colors button { width: 10%; height: 48px; border: 1px solid rgba(255,255,255,0.1); }
+.colors button.on { outline: 3px solid #e8e8ea; outline-offset: -3px; box-shadow: inset 0 0 0 5px #000; }
+.info { color: #505058; font-size: 11px; margin: 16px 0 24px; }
+@media (min-width: 900px) {
+  .grid button { width: 15.6%; }
+  .colors button { width: 10.4%; }
+}
+</style>
+</head>
+<body>
+<div id="status" class="status"><span class="dot"></span><span id="statusText">Verbinde …</span></div>
+<div class="wrap">
+  <div class="row top">
+    <button id="minus">&minus;</button>
+    <div class="bpm"><b id="bpm">–</b><small>BPM</small></div>
+    <button id="plus">+</button>
+    <button id="tap">TAP</button>
+    <button id="sync">SYNC</button>
+    <div class="flex1"></div>
+    <button id="blackout" class="blackout">BLACKOUT</button>
+  </div>
+  <div class="row">
+    <div class="master flex1"><span>MASTER</span><input id="master" type="range" min="0" max="100" value="100"></div>
+    <button id="flash" class="hold">FLASH</button>
+    <button id="strobe" class="hold">STROBE</button>
+  </div>
+
+  <h2>LOOKS</h2>
+  <div class="row tabs" id="tabs"></div>
+  <div class="row grid" id="looks"></div>
+
+  <h2>EFFEKTE · antippen = an/aus</h2>
+  <div class="row grid small" id="effects"></div>
+
+  <h2>TELLER · antippen = Modus, nochmal = aus</h2>
+  <div class="row grid small" id="discs"></div>
+
+  <h2>MASTERFARBE</h2>
+  <div class="row colors" id="colors"></div>
+
+  <div class="row" style="margin-top:12px"><button id="clear" style="height:52px;padding:0 18px">ALLE EFFEKTE AUS</button></div>
+  <p class="info">Einfache Fernbedienung für ältere Geräte. Die Lichter rechnet die Kellerlicht-App am Laptop.</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var API = '../api/kellerlicht.php';
+  var state = null;
+  var catalog = null;
+  var since = 0;
+  var page = 0; // 0 ruhig, 1 party, 2 beauty, 3 eigene
+  var PAGES = ['RUHIG', 'PARTY', 'BEAUTY', 'EIGENE'];
+  var built = false;
+
+  function $(id) { return document.getElementById(id); }
+
+  function post(body, timeoutMs, done) {
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', API, true);
+    xhr.setRequestHeader('Content-Type', 'text/plain');
+    xhr.timeout = timeoutMs;
+    xhr.onload = function () {
+      var data = null;
+      try { data = JSON.parse(xhr.responseText); } catch (e) { data = null; }
+      done(xhr.status >= 200 && xhr.status < 300 ? null : (data && data.error) || ('HTTP ' + xhr.status), data);
+    };
+    xhr.onerror = function () { done('Keine Verbindung', null); };
+    xhr.ontimeout = function () { done('Zeitüberschreitung', null); };
+    xhr.send(JSON.stringify(body));
+  }
+
+  function send(cmd) {
+    post({ op: 'cmd', cmd: cmd }, 8000, function (err) {
+      if (err) setStatus(false, err);
+    });
+  }
+
+  function setStatus(ok, text) {
+    $('status').className = ok ? 'status ok' : 'status';
+    $('statusText').innerHTML = text;
+  }
+
+  // Tippen: auf alten iPads per „click“ (kein 300-ms-Verzug bei width=device-width).
+  function onTap(el, fn) { el.addEventListener('click', fn, false); }
+
+  // Gedrückt halten: wirkt nur, solange der Finger drauf ist.
+  function onHold(el, down, up) {
+    var active = false;
+    function start(e) { if (e.type === 'touchstart') e.preventDefault(); if (!active) { active = true; down(); } }
+    function stop() { if (active) { active = false; up(); } }
+    el.addEventListener('touchstart', start, false);
+    el.addEventListener('touchend', stop, false);
+    el.addEventListener('touchcancel', stop, false);
+    el.addEventListener('mousedown', start, false);
+    el.addEventListener('mouseup', stop, false);
+    el.addEventListener('mouseleave', stop, false);
+  }
+
+  function button(parent, text, cls, fn) {
+    var b = document.createElement('button');
+    b.appendChild(document.createTextNode(text));
+    if (cls) b.className = cls;
+    onTap(b, fn);
+    parent.appendChild(b);
+    return b;
+  }
+
+  function buildStatic() {
+    if (built || !catalog) return;
+    built = true;
+    var i;
+    var tabs = $('tabs');
+    for (i = 0; i < PAGES.length; i++) {
+      (function (p) { button(tabs, PAGES[p], '', function () { page = p; render(); }); })(i);
+    }
+    var groups = { base: 'Basis', accent: 'Akzent', motion: 'Bewegung', beauty: 'Beauty' };
+    var fx = $('effects');
+    for (i = 0; i < catalog.effects.length; i++) {
+      (function (e) {
+        var b = button(fx, e.name, 'fx', function () { send({ t: 'pad', effect: e.id }); });
+        b.setAttribute('data-id', e.id);
+        b.title = groups[e.group] || '';
+      })(catalog.effects[i]);
+    }
+    var ds = $('discs');
+    for (i = 0; i < catalog.discModes.length; i++) {
+      (function (m) {
+        if (m.id === 'off') return;
+        var b = button(ds, m.name, 'disc', function () {
+          var current = state && state.discs ? state.discs.mode : '';
+          send({ t: 'disc', mode: current === m.id ? 'off' : m.id });
+        });
+        b.setAttribute('data-id', m.id);
+      })(catalog.discModes[i]);
+    }
+    var cs = $('colors');
+    for (i = 0; i < catalog.colors.length; i++) {
+      (function (c) {
+        var b = button(cs, '', 'color', function () { send({ t: 'color', id: c.id }); });
+        b.style.background = c.hex;
+        b.title = c.name;
+        b.setAttribute('data-id', c.id);
+      })(catalog.colors[i]);
+    }
+  }
+
+  function setOn(container, attr, isOn, tint) {
+    var list = container.getElementsByTagName('button');
+    for (var i = 0; i < list.length; i++) {
+      var on = isOn(list[i].getAttribute(attr), i);
+      list[i].className = list[i].className.replace(/\s*\bon\b/g, '') + (on ? ' on' : '');
+      // Aktive Knöpfe in der aktuellen Masterfarbe einfärben.
+      if (tint !== undefined) {
+        list[i].style.backgroundColor = on ? tint : '';
+        list[i].style.borderColor = on ? tint : '';
+      }
+    }
+  }
+
+  function masterHex() {
+    for (var i = 0; i < catalog.colors.length; i++) if (catalog.colors[i].id === state.masterColor) return catalog.colors[i].hex;
+    return '#ff2a2a';
+  }
+
+  function render() {
+    if (!state || !catalog) return;
+    buildStatic();
+    $('bpm').innerHTML = (Math.round(state.bpm * 10) / 10).toFixed(1);
+    $('blackout').className = 'blackout' + (state.blackout ? ' on' : '');
+    $('flash').className = 'hold' + (state.holdFlash ? ' on' : '');
+    $('strobe').className = 'hold' + (state.holdStrobe ? ' on' : '');
+    if (!masterDragging) $('master').value = Math.round((state.master || 0) * 100);
+
+    setOn($('tabs'), 'x', function (_, i) { return i === page; });
+
+    // Looks der gewählten Seite neu aufbauen (Namen kommen von der App).
+    var looks = $('looks');
+    while (looks.firstChild) looks.removeChild(looks.firstChild);
+    var active = state.active;
+    var i;
+    if (page < 3) {
+      for (i = page * catalog.perPage; i < Math.min(catalog.presets.length, (page + 1) * catalog.perPage); i++) {
+        (function (idx) {
+          var on = active && active.kind === 'presets' && active.idx === idx;
+          button(looks, catalog.presets[idx] + (on && state.dirty ? ' *' : ''), 'look' + (on ? ' on' : ''), function () {
+            send({ t: 'preset', idx: idx });
+          });
+        })(i);
+      }
+    } else {
+      var own = state.own || [];
+      var any = false;
+      for (i = 0; i < own.length; i++) {
+        if (!own[i]) continue;
+        any = true;
+        (function (idx) {
+          var on = active && active.kind === 'own' && active.idx === idx;
+          button(looks, own[idx].name, 'look' + (on ? ' on' : ''), function () { send({ t: 'own', idx: idx }); });
+        })(i);
+      }
+      if (!any) {
+        var p = document.createElement('p');
+        p.className = 'info';
+        p.appendChild(document.createTextNode('Keine eigenen Looks gespeichert.'));
+        looks.appendChild(p);
+      }
+    }
+
+    var activeFx = {};
+    for (i = 0; i < (state.layers || []).length; i++) if (state.layers[i].enabled) activeFx[state.layers[i].effect] = true;
+    var hex = masterHex();
+    setOn($('effects'), 'data-id', function (id) { return !!activeFx[id]; }, hex);
+    var mode = state.discs ? state.discs.mode : '';
+    setOn($('discs'), 'data-id', function (id) { return id === mode; }, hex);
+    setOn($('colors'), 'data-id', function (id) { return id === state.masterColor; });
+  }
+
+  function poll() {
+    post({ op: 'state', since: since }, 15000, function (err, data) {
+      if (err || !data) {
+        setStatus(false, err === 'Kellerlicht-App war noch nie verbunden' ? 'Laptop noch nie verbunden' : 'Keine Verbindung zum Server – versuche es erneut …');
+        setTimeout(poll, 3000);
+        return;
+      }
+      setStatus(data.appOnline, data.appOnline ? 'FERNBEDIENUNG · Laptop verbunden' : 'Laptop nicht verbunden – läuft Kellerlicht und ist HANDY an?');
+      if (data.state && data.at > since) {
+        since = data.at;
+        state = data.state;
+        if (state.catalog) catalog = state.catalog;
+        render();
+      }
+      poll();
+    });
+  }
+
+  // ---- Bedienelemente oben ----
+  onTap($('minus'), function () { send({ t: 'nudge', delta: -1 }); });
+  onTap($('plus'), function () { send({ t: 'nudge', delta: 1 }); });
+  onTap($('sync'), function () { send({ t: 'sync' }); });
+  onTap($('blackout'), function () { send({ t: 'set', key: 'blackout', value: !(state && state.blackout) }); });
+  onTap($('clear'), function () { send({ t: 'clear' }); });
+
+  // TAP: Tempo hier auf dem Gerät messen (genauer als übers Internet), dann BPM schicken.
+  var taps = [];
+  function tap(e) {
+    if (e && e.type === 'touchstart') e.preventDefault();
+    var now = Date.now();
+    if (taps.length && now - taps[taps.length - 1] > 2000) taps = [];
+    taps.push(now);
+    if (taps.length > 8) taps.shift();
+    if (taps.length >= 2) {
+      var bpm = 60000 / ((taps[taps.length - 1] - taps[0]) / (taps.length - 1));
+      bpm = Math.round(Math.min(220, Math.max(40, bpm)) * 10) / 10;
+      $('bpm').innerHTML = bpm.toFixed(1);
+      send({ t: 'bpm', bpm: bpm });
+    }
+  }
+  $('tap').addEventListener('touchstart', tap, false);
+  $('tap').addEventListener('mousedown', tap, false);
+
+  onHold($('flash'), function () { send({ t: 'set', key: 'holdFlash', value: true }); }, function () { send({ t: 'set', key: 'holdFlash', value: false }); });
+  onHold($('strobe'), function () { send({ t: 'set', key: 'holdStrobe', value: true }); }, function () { send({ t: 'set', key: 'holdStrobe', value: false }); });
+
+  var masterDragging = false;
+  var m = $('master');
+  m.addEventListener('touchstart', function () { masterDragging = true; }, false);
+  m.addEventListener('change', function () {
+    masterDragging = false;
+    send({ t: 'set', key: 'master', value: m.value / 100 });
+  }, false);
+
+  // Kein Doppeltipp-Zoom / Pinch auf alten iPads.
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, false);
+
+  poll();
+})();
+</script>
+</body>
+</html>

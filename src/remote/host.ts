@@ -1,6 +1,20 @@
+import { DISC_MODES, type DiscMode } from '../engine/discs';
+import { EFFECTS, EFFECT_LIST } from '../engine/effects';
+import { applyMasterHex, MASTER_COLORS } from '../engine/masterColor';
+import { PRESETS, PRESETS_PER_PAGE } from '../engine/presets';
+import type { EffectId } from '../engine/types';
 import { clock } from '../runtime';
+import { clearAll, loadOwn, loadPreset, setDiscs, setMasterColor, togglePad } from '../state/actions';
 import { store } from '../state/store';
-import { apiUrl, callApi, LOOK_KEYS, sleep, type HostState, type LookFields, type RemoteCmd } from './protocol';
+import { apiUrl, callApi, LOOK_KEYS, sleep, type Catalog, type HostState, type LookFields, type RemoteCmd } from './protocol';
+
+const CATALOG: Catalog = {
+  presets: PRESETS.map((p) => p.name),
+  perPage: PRESETS_PER_PAGE,
+  effects: EFFECT_LIST.map((e) => ({ id: e.id, name: e.name, group: e.group })),
+  discModes: DISC_MODES.map((m) => ({ id: m.id, name: m.name })),
+  colors: MASTER_COLORS.map((m) => ({ id: m.id, name: m.name, hex: applyMasterHex('#ff0000', m) })),
+};
 
 export interface HostStatus {
   /** verbunden mit dem NAS-Relais */
@@ -76,7 +90,7 @@ export class RemoteHost {
   private snapshot(): HostState {
     const s = store.get();
     const look = Object.fromEntries(LOOK_KEYS.map((k) => [k, s[k]])) as unknown as LookFields;
-    return { ...look, bpm: clock.bpm, beat: clock.beatAt(), wall: Date.now(), ack: this.ack };
+    return { ...look, bpm: clock.bpm, beat: clock.beatAt(), wall: Date.now(), ack: this.ack, catalog: CATALOG };
   }
 
   private async push() {
@@ -91,7 +105,21 @@ export class RemoteHost {
   private apply(cmd: RemoteCmd) {
     if (cmd.t === 'bpm') clock.setBpm(cmd.bpm);
     else if (cmd.t === 'sync') clock.sync();
-    else if (cmd.t === 'patch') {
+    else if (cmd.t === 'nudge') clock.nudge(cmd.delta);
+    else if (cmd.t === 'preset') {
+      if (PRESETS[cmd.idx]) loadPreset(cmd.idx);
+    } else if (cmd.t === 'own') loadOwn(cmd.idx);
+    else if (cmd.t === 'pad') {
+      if (cmd.effect in EFFECTS) togglePad(cmd.effect as EffectId);
+    } else if (cmd.t === 'clear') clearAll();
+    else if (cmd.t === 'disc') {
+      if (DISC_MODES.some((m) => m.id === cmd.mode)) setDiscs({ mode: cmd.mode as DiscMode });
+    } else if (cmd.t === 'color') {
+      if (MASTER_COLORS.some((m) => m.id === cmd.id)) setMasterColor(cmd.id);
+    } else if (cmd.t === 'set') {
+      if (cmd.key === 'master') store.set({ master: Math.min(1, Math.max(0, Number(cmd.value) || 0)) });
+      else store.set({ [cmd.key]: !!cmd.value });
+    } else if (cmd.t === 'patch') {
       const patch = cmd.patch;
       store.set((s) => {
         const layers = patch.layers ?? s.layers;

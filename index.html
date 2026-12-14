@@ -4,6 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <title>Kellerlicht</title>
+    <script>
+      // Sehr alte Browser (z. B. iPad mini 1 mit iOS 9) können die volle Oberfläche nicht darstellen:
+      // ohne fetch oder CSS-Grid geht es zur schlichten Fernbedienung. Mit ?voll im Link nicht umleiten.
+      (function () {
+        if (location.protocol === 'file:' || location.search.indexOf('voll') >= 0) return;
+        var grid = !!(window.CSS && CSS.supports && CSS.supports('display', 'grid'));
+        if (typeof window.fetch !== 'function' || !grid) location.replace('einfach.html');
+      })();
+    </script>
     <link rel="icon" type="image/png" href="./favicon.png" />
     <meta name="theme-color" content="#0a0a0b" />
     <!-- iPad/iPhone: „Zum Home-Bildschirm“ startet Kellerlicht als Vollbild-App -->

@@ -124,6 +124,12 @@ function applyLook(scene: Scene, active: { kind: 'presets' | 'own'; idx: number 
   }));
 }
 
+/** Eigenen Look laden (ohne Speichern-Modus – für die Fernbedienung). */
+export function loadOwn(idx: number) {
+  const scene = store.get().own[idx];
+  if (scene) applyLook(scene, { kind: 'own', idx });
+}
+
 export function loadPreset(idx: number) {
   applyLook(PRESETS[idx], { kind: 'presets', idx });
 }

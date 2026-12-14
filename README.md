@@ -115,10 +115,13 @@ Home-Bildschirm*. Kellerlicht startet danach als Vollbild-App ohne Safari-Leiste
 wie die Desktop-App, hoch stehen die Einstellungen unter dem Bedienfeld. Solange die Seite offen ist,
 bleibt der Bildschirm an; nach dem Aufwecken verbindet sie sich sofort neu.
 
-**Alte iPads:** Die Webseite läuft auch auf alten Geräten, deren Safari sich nicht mehr aktualisieren
-lässt (ab iOS 12, z. B. iPad mini 2–4). Der Web-Build übersetzt den Code in älteres JavaScript, rüstet
-fehlende Funktionen nach und ersetzt Pointer-Events durch Touch, wo es sie nicht gibt. Auf der
-Webseite läuft die Vorschau mit 30 Bildern pro Sekunde; auf Geräten vor iOS 15 ohne Glow.
+**Alte iPads:** Die volle Webseite läuft ab iOS 12 (der Web-Build übersetzt den Code in älteres
+JavaScript, rüstet fehlende Funktionen nach und ersetzt Pointer-Events durch Touch). Noch ältere Geräte
+– z. B. ein **iPad mini 1 mit iOS 9** – werden automatisch auf `einfach.html` umgeleitet: eine schlichte
+Fernbedienung in reinem HTML und altem JavaScript, ohne Vorschau, aber mit allen wichtigen Knöpfen
+(Looks, Effekte, Teller, Masterfarbe, BPM/TAP/SYNC, Master, Blackout, Flash/Strobe). Sie schickt
+einfache Befehle („Preset 5“, „Teller Kreuz“ …), die Lichter rechnet die App. `einfach.html` lässt sich
+auch auf neuen Geräten direkt öffnen; mit `?voll` im Link wird nie umgeleitet.
 
 Die Adresse lässt sich für eigene Builds in `.env.local` vorbelegen (`VITE_REMOTE_URL=…`).
 
