@@ -175,6 +175,11 @@ Gespeichert werden eigene Looks, aktuelle Effekte, BPM und Master in
 (macOS: `~/Library/Application Support/Kellerlicht/`,
 Windows: `%APPDATA%\Kellerlicht\`). Ältere Speicherstände (Ordner „Keller Light Studio“) werden beim ersten Start übernommen.
 
+**Helligkeit wie echte LEDs:** Die Vorschauen zeigen LED-Werte so, wie eine echte LED sie wirken
+lässt – schwaches Licht sieht auf dem Strip viel heller aus als auf dem Bildschirm (5 % Strom wirken wie
+gut 25 % Helligkeit). Deshalb haben nur Presets einen Grundschein („Einfarbig“), bei denen er zum
+Look gehört (Neon Bar, Gezeiten, Pulsader, Glimmen); Lauf-, Blitz- und Funkeneffekte laufen auf Schwarz.
+
 ## An den echten Keller anpassen
 
 Alles steht in [`src/config/basement.ts`](src/config/basement.ts), im Grundriss wie auf der Skizze

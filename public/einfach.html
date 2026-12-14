@@ -380,7 +380,13 @@ h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; f
     pv.height = pvH * dpr;
     pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-  function rgb(f, i) { return 'rgb(' + f[i] + ',' + f[i + 1] + ',' + f[i + 2] + ')'; }
+  // LED-Wert (Anteil am Strom) → Bildschirmwert: schwaches LED-Licht wirkt heller als auf dem Monitor.
+  var SCREEN = [];
+  for (var li = 0; li < 256; li++) {
+    var lin = li / 255;
+    SCREEN[li] = Math.round(Math.min(1, lin <= 0.0031308 ? lin * 12.92 : 1.055 * Math.pow(lin, 1 / 2.4) - 0.055) * 255);
+  }
+  function rgb(f, i) { return 'rgb(' + SCREEN[f[i]] + ',' + SCREEN[f[i + 1]] + ',' + SCREEN[f[i + 2]] + ')'; }
   function drawPreview() {
     if (!engine) return;
     if (!pvW) pvSize();

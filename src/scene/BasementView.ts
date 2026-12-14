@@ -36,25 +36,22 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { DISCS, DJ_TABLE, ROOM, STRIP } from '../config/basement';
 import { stripLayout } from './layout';
+import { LED_LINEAR } from '../engine/ledLight';
 
 /** Wie viele LEDs zu einer Raumlicht-Quelle zusammengefasst werden. */
 const LIGHT_GROUPS = 10;
 /** Helligkeit des Schlauchs über 1.0, damit Bloom greift. */
-const TUBE_GAIN = 2.4;
+const TUBE_GAIN = 1.35;
 /** Stärke des Lichts, das die Kette auf Wände/Decke/Boden wirft. */
-const SPILL_GAIN = 0.55;
+const SPILL_GAIN = 0.4;
 /** Restfarbe eines ausgeschalteten Schlauchs (damit man die Kette im Dunkeln noch erahnt). */
-const TUBE_OFF = 0.018;
+const TUBE_OFF = 0.006;
 
 const TUBE_SEGMENTS = 900;
 const TUBE_RADIAL = 6;
 
-// sRGB-Wert (0..255) → linear, als Lookup-Tabelle.
-const LIN = new Float32Array(256);
-for (let i = 0; i < 256; i++) {
-  const c = i / 255;
-  LIN[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-}
+// LED-Wert = Anteil am vollen Strom = lineares Licht (siehe engine/ledLight.ts).
+const LIN = LED_LINEAR;
 
 // Kamera in der Ecke links unten (Grundriss 0/0 → Welt x = 0, z = depth), Blick zur Ecke rechts oben.
 export type ViewName = 'room' | 'wall';
@@ -156,7 +153,7 @@ export class BasementView {
 
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new Vector2(256, 256), 1.25, 0.6, 0.45);
+    this.bloom = new UnrealBloomPass(new Vector2(256, 256), 1.2, 0.6, 0.3);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
 

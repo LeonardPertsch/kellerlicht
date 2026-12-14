@@ -5,6 +5,9 @@ export const PRESETS_PER_PAGE = 16;
 import type { Scene } from './types';
 
 /**
+ * Ein schwacher Grundschein („Einfarbig“) wirkt auf echten LEDs viel heller als auf dem Bildschirm
+ * und nimmt Lauf- und Blitzeffekten den Kontrast – er steht nur dort, wo er zum Look gehört.
+ *
  * 48 fertige Looks, gestaltet in Rot (die Masterfarbe dreht sie in jede andere Farbe).
  * Je 16: ruhig, Party, Beauty (weiche Wellen mit Akzentfarben).
  * Presets bleiben immer unverändert: laden, anpassen und unter „Eigene“ speichern.
@@ -50,7 +53,6 @@ function looks(): Scene[] {
     {
       name: 'Herzschlag',
       layers: [
-        L('solid', { color: '#ff0000', intensity: 0.07 }),
         L('heartbeat', { color: '#ff0000', division: 2, size: 0.35, intensity: 0.9 }),
         L('fill', { color: '#b00000', division: 16, direction: 'out', intensity: 0.35, blend: 'add' }),
       ],
@@ -58,7 +60,6 @@ function looks(): Scene[] {
     {
       name: 'Funkenregen',
       layers: [
-        L('solid', { color: '#1a0000' }),
         L('sparkle', { color: '#ff2a00', division: 1, size: 0.45 }),
         L('sparkle', { color: '#ffc8b0', division: 2, size: 0.04, intensity: 0.8 }),
       ],
@@ -66,7 +67,6 @@ function looks(): Scene[] {
     {
       name: 'Komet',
       layers: [
-        L('solid', { color: '#ff0000', intensity: 0.05 }),
         L('comet', { color: '#ff0000', division: 4, size: 0.45 }),
         L('comet', { color: '#ff3000', division: 8, size: 0.25, direction: 'rev', intensity: 0.8, blend: 'add' }),
       ],
@@ -92,7 +92,6 @@ function looks(): Scene[] {
     {
       name: 'Glühwurm',
       layers: [
-        L('solid', { color: '#0a0000' }),
         L('sparkle', { color: '#ff3000', division: 4, size: 0.08 }),
         L('sparkle', { color: '#ffc8b0', division: 8, size: 0.02, intensity: 0.6 }),
       ],
@@ -100,14 +99,14 @@ function looks(): Scene[] {
     {
       name: 'Gezeiten',
       layers: [
-        L('solid', { color: '#200000' }),
+        L('solid', { color: '#ff0000', intensity: 0.2 }),
         L('fill', { color: '#ff0000', division: 16, direction: 'out', intensity: 0.8 }),
       ],
     },
     {
       name: 'Pulsader',
       layers: [
-        L('solid', { color: '#2a0000' }),
+        L('solid', { color: '#ff0000', intensity: 0.18 }),
         L('comet', { color: '#ff0000', division: 2, size: 0.3, intensity: 0.7 }),
       ],
     },
@@ -129,7 +128,6 @@ function looks(): Scene[] {
     {
       name: 'Scanner',
       layers: [
-        L('solid', { color: '#500000', intensity: 0.3 }),
         L('scanner', { color: '#ff0000', division: 2, size: 0.12 }),
         L('scanner', { color: '#ff2000', division: 2, size: 0.4, intensity: 0.35, blend: 'add' }),
       ],
@@ -137,7 +135,6 @@ function looks(): Scene[] {
     {
       name: 'Doppel-Lauf',
       layers: [
-        L('solid', { color: '#ff0000', intensity: 0.05 }),
         L('runner', { color: '#ff0000', division: 2, size: 0.12 }),
         L('runner', { color: '#ff3a00', division: 2, size: 0.12, direction: 'rev', blend: 'add' }),
       ],
@@ -145,7 +142,6 @@ function looks(): Scene[] {
     {
       name: 'Puls Mitte',
       layers: [
-        L('solid', { color: '#ff0000', intensity: 0.06 }),
         L('fill', { color: '#ff0000', division: 4, direction: 'out' }),
         L('beatflash', { color: '#ff0000', division: 1, size: 0.2, intensity: 0.4 }),
       ],
@@ -153,7 +149,6 @@ function looks(): Scene[] {
     {
       name: 'Rote Welle',
       layers: [
-        L('solid', { color: '#200000' }),
         L('wave', { color: '#ff0000', division: 4, size: 0.3 }),
         L('wave', { color: '#ff0060', division: 8, size: 0.15, direction: 'rev', intensity: 0.6, blend: 'add' }),
       ],
@@ -161,7 +156,6 @@ function looks(): Scene[] {
     {
       name: 'Chase 1/8',
       layers: [
-        L('solid', { color: '#ff0000', intensity: 0.1 }),
         L('chase', { color: '#ff0000', division: 0.5, size: 0.15 }),
         L('beatflash', { color: '#ff0000', division: 4, size: 0.5, intensity: 0.6 }),
       ],
@@ -169,7 +163,6 @@ function looks(): Scene[] {
     {
       name: 'Gewitter',
       layers: [
-        L('solid', { color: '#ff0000', intensity: 0.04 }),
         L('segments', { color: '#ff0000', division: 0.5, size: 0.5 }),
         L('beatflash', { color: '#ff4040', division: 4, size: 0.3, intensity: 0.5 }),
       ],
@@ -193,7 +186,6 @@ function looks(): Scene[] {
     {
       name: 'Stroboskop',
       layers: [
-        L('solid', { color: '#ff0000', intensity: 0.05 }),
         L('strobe', { color: '#ff0000', division: 0.25, intensity: 0.9 }),
       ],
     },
@@ -228,7 +220,6 @@ function looks(): Scene[] {
     {
       name: 'Laser',
       layers: [
-        L('solid', { color: '#100000' }),
         L('comet', { color: '#ff0000', division: 0.5, size: 0.1 }),
         L('comet', { color: '#ff2000', division: 1, size: 0.1, direction: 'rev', blend: 'add' }),
       ],
@@ -263,7 +254,6 @@ function looks(): Scene[] {
     {
       name: 'Brandung',
       layers: [
-        L('solid', { color: '#1a0000' }),
         L('surf', { color: '#c00000', color2: '#ffc8b0', division: 4, size: 0.2, direction: 'in' }),
       ],
     },

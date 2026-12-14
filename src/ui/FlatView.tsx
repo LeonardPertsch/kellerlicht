@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { DISCS, STRIP } from '../config/basement';
+import { LED_SCREEN as L } from '../engine/ledLight';
 import { attachView } from '../runtime';
 import { useStore } from '../state/store';
 
@@ -83,7 +84,7 @@ function draw(ctx: CanvasRenderingContext2D, frame: Uint8Array, w: number, h: nu
   const th = Math.max(6, Math.min(16, h * 0.045));
   const step = (x1 - x0) / n;
   for (let i = 0; i < n; i++) {
-    ctx.fillStyle = `rgb(${frame[i * 3]},${frame[i * 3 + 1]},${frame[i * 3 + 2]})`;
+    ctx.fillStyle = `rgb(${L[frame[i * 3]]},${L[frame[i * 3 + 1]]},${L[frame[i * 3 + 2]]})`;
     ctx.fillRect(x0 + i * step, y - th / 2, step + 0.6, th);
   }
 
@@ -104,9 +105,9 @@ function draw(ctx: CanvasRenderingContext2D, frame: Uint8Array, w: number, h: nu
     let b = 0;
     const o0 = (n + d * per) * 3;
     for (let k = 0; k < per; k++) {
-      r += frame[o0 + k * 3];
-      g += frame[o0 + k * 3 + 1];
-      b += frame[o0 + k * 3 + 2];
+      r += L[frame[o0 + k * 3]];
+      g += L[frame[o0 + k * 3 + 1]];
+      b += L[frame[o0 + k * 3 + 2]];
     }
     r /= per;
     g /= per;
@@ -129,7 +130,7 @@ function draw(ctx: CanvasRenderingContext2D, frame: Uint8Array, w: number, h: nu
     for (let k = 0; k < per; k++) {
       const ang = -Math.PI / 2 + (k / per) * Math.PI * 2;
       const o = o0 + k * 3;
-      ctx.fillStyle = `rgb(${frame[o]},${frame[o + 1]},${frame[o + 2]})`;
+      ctx.fillStyle = `rgb(${L[frame[o]]},${L[frame[o + 1]]},${L[frame[o + 2]]})`;
       ctx.beginPath();
       ctx.arc(cx + Math.cos(ang) * ringR, cy + Math.sin(ang) * ringR, dot, 0, Math.PI * 2);
       ctx.fill();

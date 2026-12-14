@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { DISCS, STRIP } from '../config/basement';
+import { LED_SCREEN as L } from '../engine/ledLight';
 import { attachView } from '../runtime';
 import type { BasementView, ViewName } from '../scene/BasementView';
 import { LITE } from '../lite';
@@ -82,9 +83,9 @@ function StripMonitor() {
           img = ctx.createImageData(n, 1);
         }
         for (let i = 0; i < n; i++) {
-          img.data[i * 4] = frame[i * 3];
-          img.data[i * 4 + 1] = frame[i * 3 + 1];
-          img.data[i * 4 + 2] = frame[i * 3 + 2];
+          img.data[i * 4] = L[frame[i * 3]];
+          img.data[i * 4 + 1] = L[frame[i * 3 + 1]];
+          img.data[i * 4 + 2] = L[frame[i * 3 + 2]];
           img.data[i * 4 + 3] = 255;
         }
         ctx.putImageData(img, 0, 0);
@@ -126,7 +127,7 @@ function drawRings(ctx: CanvasRenderingContext2D, frame: Uint8Array, offset: num
     for (let k = 0; k < per; k++) {
       const o = (offset + d * per + k) * 3;
       const a = Math.PI / 2 - (k / per) * Math.PI * 2;
-      ctx.fillStyle = `rgb(${frame[o]},${frame[o + 1]},${frame[o + 2]})`;
+      ctx.fillStyle = `rgb(${L[frame[o]]},${L[frame[o + 1]]},${L[frame[o + 2]]})`;
       ctx.fillRect(cx + Math.cos(a) * r - 1.5, cy - Math.sin(a) * r - 1.5, 3, 3);
     }
   });
