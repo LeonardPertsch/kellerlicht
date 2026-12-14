@@ -17,7 +17,7 @@ export function App() {
   const toast = useStore((s) => s.toast);
   const preview3d = useStore((s) => s.preview3d);
   return (
-    <div className={`app ${LITE ? 'lite' : preview3d ? '' : 'no3d'}`}>
+    <div className={`app ${LITE ? 'lite' : preview3d ? '' : 'no3d'} ${remoteClient ? 'remote' : ''}`}>
       <TopBar />
       {remoteClient && <RemoteBar client={remoteClient} />}
       <main className="body">

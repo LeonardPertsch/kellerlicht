@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client';
+import { installPointerShim } from './pointerShim';
 import './styles.css';
 import './runtime';
 import { App } from './ui/App';
@@ -14,4 +15,5 @@ window.addEventListener(
   { passive: false },
 );
 
+installPointerShim();
 createRoot(document.getElementById('root')!).render(<App />);

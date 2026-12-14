@@ -34,9 +34,18 @@ export function attachView(v: FrameConsumer | null) {
   view = v;
 }
 
+/** Auf der Webseite (iPad) reichen 30 Bilder pro Sekunde – schont alte Geräte. */
+const MIN_FRAME_MS = import.meta.env.VITE_LITE === '1' ? 1000 / 30 - 2 : 0;
+let lastFrame = 0;
+
 /** Ein einziger Render-Loop: Beat-Position → Engine → Vorschau (und später weitere Sinks). */
 function loop() {
   const ms = performance.now();
+  if (ms - lastFrame < MIN_FRAME_MS) {
+    requestAnimationFrame(loop);
+    return;
+  }
+  lastFrame = ms;
   const s = store.get();
   const frame = engine.render({
     beat: clock.beatAt(ms),

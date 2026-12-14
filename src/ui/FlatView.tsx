@@ -33,20 +33,29 @@ export function FlatView() {
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    const ro = new ResizeObserver(resize);
-    ro.observe(el);
+    // Alte Safaris (vor iOS 13.4) haben keinen ResizeObserver – dann auf Fenster-Ereignisse hören.
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+    ro?.observe(el);
+    window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', resize);
     resize();
+    // Weichzeichner kostet auf alten iPads viel – dort ohne Glow (Safari ohne aspect-ratio = vor iOS 15).
+    const glowOn = typeof CSS !== 'undefined' && CSS.supports?.('aspect-ratio', '1');
+    if (!glowOn) b.style.display = 'none';
 
     attachView({
       update(frame) {
         draw(ctx, frame, w, h);
+        if (!glowOn) return;
         gctx.clearRect(0, 0, b.width, b.height);
         gctx.drawImage(a, 0, 0);
       },
       render() {},
     });
     return () => {
-      ro.disconnect();
+      ro?.disconnect();
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('orientationchange', resize);
       attachView(null);
     };
   }, []);
