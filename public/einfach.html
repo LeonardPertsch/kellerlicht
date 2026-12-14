@@ -33,6 +33,12 @@ button:active { background: #2a2a30; }
 .bpm { height: 60px; width: 120px; background: #000; border: 1px solid #2a2a2f; text-align: center; padding-top: 8px; }
 .bpm b { display: block; font-size: 28px; }
 .bpm small { font-size: 9px; letter-spacing: 3px; color: #7c7c85; }
+.beats { display: -webkit-flex; display: flex; }
+.beats span { display: block; width: 34px; height: 60px; margin-right: 4px; padding-top: 38px; text-align: center;
+  font-size: 11px; color: #505058; background: #18181b; border: 1px solid #2a2a2f; }
+.beats span.on { background: #34343a; color: #e8e8ea; }
+.beats span.hit { background: #e8e8ea; color: #000; }
+.beats span.one.hit { background: #ff2a2a; color: #000; }
 .blackout { border: 2px solid #ff2a2a !important; color: #ff2a2a; padding: 0 16px; }
 .blackout.on { background: #ff2a2a; color: #000; }
 .flex1 { -webkit-flex: 1; flex: 1; }
@@ -66,6 +72,7 @@ h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; f
     <button id="plus">+</button>
     <button id="tap">TAP</button>
     <button id="sync">SYNC</button>
+    <div class="beats" id="beats"><span class="one">1</span><span>2</span><span>3</span><span>4</span></div>
     <div class="flex1"></div>
     <button id="blackout" class="blackout">BLACKOUT</button>
   </div>
@@ -274,6 +281,9 @@ h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; f
         return;
       }
       setStatus(data.appOnline, data.appOnline ? 'FERNBEDIENUNG · Laptop verbunden' : 'Laptop nicht verbunden – läuft Kellerlicht und ist HANDY an?');
+      appOnline = !!data.appOnline;
+      // Uhr des Geräts mit der Serverzeit abgleichen (alte iPads gehen oft etwas falsch).
+      if (data.now) clockOffset = data.now - Date.now();
       if (data.state && data.at > since) {
         since = data.at;
         state = data.state;
@@ -282,6 +292,43 @@ h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; f
       }
       poll();
     });
+  }
+
+  // ---- Takt-Anzeige ----
+  // Die App schickt mit jedem Stand ihre Beat-Position (beat) zur Uhrzeit (wall). Von dort aus
+  // wird hier mit dem Tempo weitergezählt – so laufen die 4 Schläge im Takt der App mit.
+  var clockOffset = 0;
+  var appOnline = false;
+  var beatEls = document.getElementById('beats').getElementsByTagName('span');
+  var lastKey = '';
+  function beatNow() {
+    if (!state || !state.wall) return null;
+    return state.beat + ((Date.now() + clockOffset - state.wall) * state.bpm) / 60000;
+  }
+  function showBeat() {
+    var b = appOnline ? beatNow() : null;
+    var idx = -1;
+    var hit = false;
+    if (b !== null) {
+      var whole = Math.floor(b);
+      idx = ((whole % 4) + 4) % 4;
+      hit = b - whole < 0.18;
+    }
+    var key = idx + (hit ? 'h' : '');
+    if (key !== lastKey) {
+      lastKey = key;
+      for (var i = 0; i < beatEls.length; i++) {
+        var cls = i === 0 ? 'one' : '';
+        if (i === idx) cls += hit ? ' on hit' : ' on';
+        beatEls[i].className = cls;
+      }
+    }
+  }
+  var raf = window.requestAnimationFrame || window.webkitRequestAnimationFrame;
+  if (raf) {
+    (function loop() { showBeat(); raf.call(window, loop); })();
+  } else {
+    setInterval(showBeat, 30);
   }
 
   // ---- Bedienelemente oben ----

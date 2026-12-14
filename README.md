@@ -119,7 +119,7 @@ bleibt der Bildschirm an; nach dem Aufwecken verbindet sie sich sofort neu.
 JavaScript, rüstet fehlende Funktionen nach und ersetzt Pointer-Events durch Touch). Noch ältere Geräte
 – z. B. ein **iPad mini 1 mit iOS 9** – werden automatisch auf `einfach.html` umgeleitet: eine schlichte
 Fernbedienung in reinem HTML und altem JavaScript, ohne Vorschau, aber mit allen wichtigen Knöpfen
-(Looks, Effekte, Teller, Masterfarbe, BPM/TAP/SYNC, Master, Blackout, Flash/Strobe). Sie schickt
+(Looks, Effekte, Teller, Masterfarbe, BPM/TAP/SYNC mit Takt-Anzeige, Master, Blackout, Flash/Strobe). Sie schickt
 einfache Befehle („Preset 5“, „Teller Kreuz“ …), die Lichter rechnet die App. `einfach.html` lässt sich
 auch auf neuen Geräten direkt öffnen; mit `?voll` im Link wird nie umgeleitet.
 
