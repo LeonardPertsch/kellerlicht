@@ -61,10 +61,4 @@ export async function callApi<T>(api: string, body: object, signal?: AbortSignal
   return data;
 }
 
-export const newSession = () => {
-  const b = new Uint8Array(16);
-  crypto.getRandomValues(b);
-  return [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
-};
-
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

@@ -1,5 +1,5 @@
 import { LITE } from '../lite';
-import { RemoteClient, sessionFromUrl } from '../remote/client';
+import { RemoteClient } from '../remote/client';
 import { RemoteBar, useRemoteHost } from './Remote';
 import { useStore } from '../state/store';
 import { Effects } from './Effects';
@@ -8,9 +8,8 @@ import { Panel } from './Panel';
 import { Preview } from './Preview';
 import { TopBar } from './TopBar';
 
-/** Website mit ?s=… im Link: als Fernbedienung der Laptop-App starten. */
-const remoteSession = LITE ? sessionFromUrl() : null;
-const remoteClient = remoteSession ? new RemoteClient(location.origin + location.pathname, remoteSession) : null;
+/** Die Webseite /kellerlicht ist immer die Fernbedienung der laufenden Laptop-App. */
+const remoteClient = LITE ? new RemoteClient(location.origin + location.pathname) : null;
 remoteClient?.start();
 
 export function App() {

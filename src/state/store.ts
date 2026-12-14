@@ -43,8 +43,8 @@ export interface AppState {
   devices: { strip: Device | null; discs: Device | null };
   /** An die Geräte senden (an/aus). */
   outputOn: boolean;
-  /** Fernbedienung übers NAS: Adresse der Kellerlicht-Webseite, geheimer Sitzungscode, an/aus. */
-  remote: { url: string; session: string; on: boolean };
+  /** Fernbedienung über die Webseite: Adresse der Kellerlicht-Seite, an/aus. */
+  remote: { url: string; on: boolean; v?: 2 };
   /** 3D-Kellervorschau an (sonst nur ein schlanker LED-Monitor – spart Grafikleistung). */
   preview3d: boolean;
 }
@@ -72,11 +72,11 @@ function readDevices(raw: unknown): AppState['devices'] {
 }
 
 function readRemote(raw: unknown): AppState['remote'] {
-  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<AppState['remote']>;
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<AppState['remote']> & { v?: number };
   return {
     url: typeof r.url === 'string' && r.url ? r.url : (import.meta.env.VITE_REMOTE_URL ?? ''),
-    session: typeof r.session === 'string' ? r.session : '',
-    on: r.on === true,
+    // Standard: an. Einstellungen aus der alten QR-Version (ohne v: 2) gelten nicht mehr.
+    on: r.v === 2 ? r.on !== false : true,
   };
 }
 
@@ -137,7 +137,7 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined;
 export function flush() {
   clearTimeout(saveTimer);
   const { layers, own, master, bpm, active, dirty, masterColor, preview3d, discs, devices, outputOn, remote } = state;
-  saveRaw({ version: 2, presetSet: 2, layers, own, master, bpm, active, dirty, masterColor, preview3d, discs, devices, outputOn, remote });
+  saveRaw({ version: 2, presetSet: 2, layers, own, master, bpm, active, dirty, masterColor, preview3d, discs, devices, outputOn, remote: { ...remote, v: 2 } });
 }
 
 const PERSISTED: (keyof AppState)[] = ['layers', 'own', 'master', 'bpm', 'active', 'dirty', 'masterColor', 'preview3d', 'discs', 'devices', 'outputOn', 'remote'];

@@ -29,10 +29,7 @@ export class RemoteClient {
   status: ClientStatus = { online: false, appOnline: false, error: '' };
   private listeners = new Set<() => void>();
 
-  constructor(
-    pageUrl: string,
-    private readonly session: string,
-  ) {
+  constructor(pageUrl: string) {
     this.api = apiUrl(pageUrl);
   }
 
@@ -106,7 +103,7 @@ export class RemoteClient {
     // Befehle der Reihe nach, damit die Reihenfolge am Laptop stimmt.
     this.sending = this.sending.then(async () => {
       try {
-        const r = await callApi<{ seq: number }>(this.api, { op: 'cmd', s: this.session, cmd });
+        const r = await callApi<{ seq: number }>(this.api, { op: 'cmd', cmd });
         this.lastSent = Math.max(this.lastSent, r.seq);
       } catch (err) {
         this.setStatus({ error: err instanceof Error ? err.message : String(err) });
@@ -140,7 +137,7 @@ export class RemoteClient {
         this.waiting = new AbortController();
         const r = await callApi<{ at: number; state: HostState | null; appOnline: boolean }>(
           this.api,
-          { op: 'state', s: this.session, since: this.since },
+          { op: 'state', since: this.since },
           this.waiting.signal,
         );
         this.setStatus({ online: true, appOnline: r.appOnline, error: '' });
@@ -155,36 +152,4 @@ export class RemoteClient {
       }
     }
   }
-}
-
-const SESSION_KEY = 'kellerlicht.remote-session';
-const validSession = (s: string | null) => !!s && /^[a-f0-9]{32,64}$/.test(s);
-
-/**
- * Sitzungscode aus der Adresse (…/kellerlicht/?s=…). Wird gemerkt, damit die Seite auch ohne Code
- * im Link (z. B. vom Home-Bildschirm des iPads) wieder als Fernbedienung startet.
- */
-export function sessionFromUrl(): string | null {
-  if (typeof location === 'undefined') return null;
-  const fromUrl = new URLSearchParams(location.search).get('s');
-  try {
-    if (validSession(fromUrl)) {
-      localStorage.setItem(SESSION_KEY, fromUrl!);
-      return fromUrl;
-    }
-    const saved = localStorage.getItem(SESSION_KEY);
-    return validSession(saved) ? saved : null;
-  } catch {
-    return validSession(fromUrl) ? fromUrl : null;
-  }
-}
-
-/** Fernbedienung auf diesem Gerät beenden: gemerkten Code vergessen, als reine Vorschau neu laden. */
-export function forgetSession() {
-  try {
-    localStorage.removeItem(SESSION_KEY);
-  } catch {
-    // egal
-  }
-  location.replace(location.origin + location.pathname);
 }

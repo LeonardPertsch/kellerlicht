@@ -91,31 +91,30 @@ Unter Windows fragt die Firewall beim ersten Suchen nach Zugriff – für *priva
 Die Desktop-App am DJ-Pult bleibt die Brücke zu den Lichtern. Handys steuern sie über die
 Kellerlicht-Webseite, auch aus einem anderen Netz: Die App baut die Verbindung **von innen nach
 außen** zu einem kleinen PHP-Relais auf dem Webserver auf (`api/kellerlicht.php`), die Handys schicken
-ihre Befehle dorthin. Die Animationen rechnet weiter die App – schläft ein Handy ein, laufen die
+ihre Befehle dorthin. Es gibt genau einen Kanal: `/kellerlicht` steuert die laufende App. Die Animationen rechnet weiter die App – schläft ein Handy ein, laufen die
 Lichter einfach weiter.
 
 **Webseite bauen:** `npm run build:web` legt eine leichte Variante ohne 3D (nur Kette und Teller in 2D,
 fürs Handy optimiert) nach `../nas-website/kellerlicht/`. Zusammen mit `nas-website/api/kellerlicht.php`
 auf den Webserver laden; das Relais braucht PHP und einen beschreibbaren Ordner `uploads/`.
 
-**Verbinden:** In der App oben **HANDY** → Adresse der Kellerlicht-Webseite eintragen (endet auf
-`/kellerlicht/`), **AN**. Der Punkt wird grün, sobald die App mit dem Relais verbunden ist. Den
-QR-Code mit dem Handy scannen – die Seite öffnet sich als Fernbedienung („Laptop verbunden“). Alles
-außer Geräten und 3D-Ansicht lässt sich vom Handy steuern: Presets, eigene Looks, Effekte, Teller,
-BPM/Tap/Sync, Masterfarbe, Master, Blackout, Halten. Mehrere Handys gleichzeitig gehen auch.
+**Verbinden:** In der App oben **HANDY** – die Adresse der Kellerlicht-Webseite eintragen (endet auf
+`/kellerlicht/`); die Fernbedienung ist standardmäßig an. Der Punkt wird grün, sobald die App mit dem
+Relais verbunden ist. Auf dem iPad oder Handy dann einfach `/kellerlicht` öffnen – kein Code, kein
+QR-Code. Die Statuszeile zeigt „Laptop verbunden“; ohne laufende App ist die Seite eine Vorschau.
+Alles außer Geräten und 3D-Ansicht lässt sich steuern: Presets, eigene Looks, Effekte, Teller,
+BPM/Tap/Sync, Masterfarbe, Master, Blackout, Halten. Mehrere Geräte gleichzeitig gehen auch.
+Befehle, die geschickt werden, während die App aus ist, werden beim Start nicht nachgeholt.
 
-Wer den QR-Code hat, kann steuern, solange die App läuft und die Fernbedienung an ist.
-**NEUER CODE** macht alte Links ungültig. SYNC vom Handy hat die Verzögerung des Internets
-(meist 0,1–0,3 s) – für exaktes Sync am Laptop drücken.
+Wer die Seite öffnet, kann steuern, solange die App läuft und die Fernbedienung an ist. Zum Sperren
+in der App **HANDY → AUS**. SYNC vom iPad hat die Verzögerung des Internets (meist 0,1–0,3 s) – für
+exaktes Sync am Laptop drücken.
 
-**Auf dem iPad** (dafür ist die Fernbedienung gedacht): QR-Code mit der Kamera scannen, die Seite in
-Safari öffnen, dann *Teilen → Zum Home-Bildschirm*. Kellerlicht startet danach als Vollbild-App
-ohne Safari-Leisten und bleibt mit dem Laptop verbunden (der Code wird auf dem Gerät gemerkt;
-**TRENNEN** oben in der Statuszeile vergisst ihn). Quer sieht es aus wie die Desktop-App, hoch
-stehen die Einstellungen unter dem Bedienfeld. Solange die Seite offen ist, bleibt der Bildschirm an;
-nach dem Aufwecken verbindet sie sich sofort neu.
+**Auf dem iPad** (dafür ist die Fernbedienung gedacht): Seite in Safari öffnen, dann *Teilen → Zum
+Home-Bildschirm*. Kellerlicht startet danach als Vollbild-App ohne Safari-Leisten. Quer sieht es aus
+wie die Desktop-App, hoch stehen die Einstellungen unter dem Bedienfeld. Solange die Seite offen ist,
+bleibt der Bildschirm an; nach dem Aufwecken verbindet sie sich sofort neu.
 
-Ohne `?s=…` im Link (und ohne gemerkten Code) zeigt die Webseite nur eine Vorschau zum Ausprobieren.
 Die Adresse lässt sich für eigene Builds in `.env.local` vorbelegen (`VITE_REMOTE_URL=…`).
 
 ## Bedienung
@@ -227,7 +226,8 @@ WLED-JSON-API, DDP) an die WLED-Geräte.
   DDP-Pakete), dazu ein Durchlauf der echten App, die an das simulierte Gerät sendet. Mit echten
   ESP32 und LEDs ist es noch nicht ausprobiert.
 - **Fernbedienung:** lokal komplett durchgespielt – PHP-Relais (PHP 8.2), Desktop-App als Brücke,
-  zwei Browser-Tabs als Handys: Presets, BPM, Teller und Masterfarbe kommen in beiden Richtungen an.
+  zwei Browser-Tabs als Handys: Presets, BPM, Teller und Masterfarbe kommen in beiden Richtungen an;
+  ohne laufende App zeigt die Seite „Vorschau“, alte Befehle werden beim Start nicht nachgeholt.
   Auf dem echten NAS noch nicht.
 - **Windows:** Installer und portable .exe werden fehlerfrei gebaut (auf dem Mac erzeugt). Die App
   selbst wurde noch nicht auf einem echten Windows-Gerät mit Touchscreen gestartet.

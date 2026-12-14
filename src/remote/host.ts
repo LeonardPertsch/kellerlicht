@@ -16,7 +16,6 @@ export interface HostStatus {
  */
 export class RemoteHost {
   private api = '';
-  private session = '';
   private running = false;
   private ack = 0;
   private pushTimer: ReturnType<typeof setTimeout> | undefined;
@@ -26,11 +25,10 @@ export class RemoteHost {
   status: HostStatus = { online: false, error: '', lastCmd: 0 };
   private listeners = new Set<() => void>();
 
-  start(pageUrl: string, session: string) {
+  start(pageUrl: string) {
     this.stop();
-    if (!pageUrl || !session) return;
+    if (!pageUrl) return;
     this.api = apiUrl(pageUrl);
-    this.session = session;
     this.running = true;
     const gen = ++this.gen;
     let last: Partial<LookFields> = {};
@@ -84,7 +82,7 @@ export class RemoteHost {
   private async push() {
     if (!this.running) return;
     try {
-      await callApi(this.api, { op: 'push', s: this.session, state: this.snapshot() });
+      await callApi(this.api, { op: 'push', state: this.snapshot() });
     } catch {
       // nächster Versuch beim nächsten Push oder Herzschlag
     }
@@ -110,13 +108,14 @@ export class RemoteHost {
   private async loop(gen: number) {
     while (this.running && gen === this.gen) {
       try {
-        await callApi(this.api, { op: 'hello', s: this.session });
+        const hello = await callApi<{ seq?: number }>(this.api, { op: 'hello' });
+        // Was geschickt wurde, während die App aus war, nicht nachträglich ausführen.
+        this.ack = Math.max(this.ack, hello.seq ?? 0);
         this.setStatus({ online: true, error: '' });
         await this.push();
         while (this.running && gen === this.gen) {
           const r = await callApi<{ seq: number; cmds: { seq: number; cmd: RemoteCmd }[] }>(this.api, {
             op: 'pull',
-            s: this.session,
             after: this.ack,
           });
           if (gen !== this.gen) return;
