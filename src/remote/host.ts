@@ -101,12 +101,34 @@ export class RemoteHost {
     return { ...look, bpm: clock.bpm, beat: clock.beatAt(), wall: Date.now(), ack: this.ack, catalog: CATALOG };
   }
 
+  private pushing = false;
+  private pushAgain = false;
+  /** Laufende Nummer der Meldungen; startet bei der Uhrzeit, damit sie auch nach einem Neustart weiter wächst. */
+  private rev = Date.now();
+
+  /**
+   * Stand ans Relais schicken – immer nur eine Meldung gleichzeitig. Kommt währenddessen eine
+   * Änderung, wird danach sofort der neueste Stand nachgeschickt. (Parallel gesendete Meldungen
+   * könnten in falscher Reihenfolge ankommen; dann sähe das iPad kurz einen älteren Stand.)
+   */
   private async push() {
     if (!this.running) return;
+    if (this.pushing) {
+      this.pushAgain = true;
+      return;
+    }
+    this.pushing = true;
     try {
-      await callApi(this.api, { op: 'push', state: this.snapshot() });
-    } catch {
-      // nächster Versuch beim nächsten Push oder Herzschlag
+      do {
+        this.pushAgain = false;
+        try {
+          await callApi(this.api, { op: 'push', rev: ++this.rev, state: this.snapshot() });
+        } catch {
+          // nächster Versuch beim nächsten Push oder Herzschlag
+        }
+      } while (this.pushAgain && this.running);
+    } finally {
+      this.pushing = false;
     }
   }
 

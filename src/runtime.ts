@@ -56,7 +56,7 @@ let lastFrame = 0;
 function loop() {
   const ms = performance.now();
   if (ms - lastFrame < MIN_FRAME_MS) {
-    requestAnimationFrame(loop);
+    next();
     return;
   }
   lastFrame = ms;
@@ -78,6 +78,23 @@ function loop() {
     view.update(frame);
     view.render();
   }
-  requestAnimationFrame(loop);
+  next();
 }
-requestAnimationFrame(loop);
+
+/**
+ * Nächstes Bild: im Vordergrund im Bildschirmtakt, im Hintergrund (Fenster verdeckt/minimiert, dann
+ * pausiert der Browser requestAnimationFrame) per Zeitgeber weiter – die LEDs dürfen nie einfrieren.
+ */
+let frameToken = 0;
+function next() {
+  // Jede Anforderung bekommt eine Nummer; eine ältere, die doch noch feuert, wird ignoriert.
+  const token = ++frameToken;
+  const run = () => {
+    if (token === frameToken) loop();
+  };
+  if (typeof document !== 'undefined' && document.hidden) setTimeout(run, 16);
+  else requestAnimationFrame(run);
+}
+// Beim Verdecken/Aufdecken neu anstoßen: ein angefordertes requestAnimationFrame käme sonst nie.
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => next());
+next();

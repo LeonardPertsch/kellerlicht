@@ -178,6 +178,7 @@ body.standalone { padding-top: 20px; } /* Vollbild vom Home-Bildschirm: Platz f�
   var page = 0; // 0 ruhig, 1 party, 2 beauty, 3 eigene
   var PAGES = ['RUHIG', 'PARTY', 'BEAUTY', 'EIGENE'];
   var built = false;
+  var lastLooksKey = '';
 
   function $(id) { return document.getElementById(id); }
 
@@ -246,7 +247,32 @@ body.standalone { padding-top: 20px; } /* Vollbild vom Home-Bildschirm: Platz f�
   }
 
   // Tippen: auf alten iPads per „click“ (kein 300-ms-Verzug bei width=device-width).
-  function onTap(el, fn) { el.addEventListener('click', fn, false); }
+  // Tippen: sofort beim Loslassen des Fingers auslösen (alte iOS-Versionen warten sonst ~300 ms auf
+  // einen Doppeltipp). Wer dabei wischt/scrollt, löst nichts aus. Mit Maus geht weiter „click“.
+  function onTap(el, fn) {
+    var sx = 0;
+    var sy = 0;
+    var moved = false;
+    var touchedAt = 0;
+    el.addEventListener('touchstart', function (e) {
+      var t = e.touches[0];
+      sx = t.clientX; sy = t.clientY; moved = false;
+    }, false);
+    el.addEventListener('touchmove', function (e) {
+      var t = e.touches[0];
+      if (Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10) moved = true;
+    }, false);
+    el.addEventListener('touchend', function (e) {
+      if (moved) return;
+      e.preventDefault(); // verhindert den verzögerten „click“ hinterher
+      touchedAt = Date.now();
+      fn(e);
+    }, false);
+    el.addEventListener('click', function (e) {
+      if (Date.now() - touchedAt < 800) return;
+      fn(e);
+    }, false);
+  }
 
   // Gedrückt halten: wirkt nur, solange der Finger drauf ist.
   function onHold(el, down, up) {
@@ -338,8 +364,13 @@ body.standalone { padding-top: 20px; } /* Vollbild vom Home-Bildschirm: Platz f�
 
     setOn($('tabs'), 'x', function (_, i) { return i === page; });
 
-    // Looks der gewählten Seite neu aufbauen (Namen kommen von der App).
+    // Looks der gewählten Seite neu aufbauen (Namen kommen von der App) – nur wenn sich etwas geändert hat.
     var looks = $('looks');
+    var ownNames = [];
+    for (var oi = 0; oi < (state.own || []).length; oi++) ownNames.push(state.own[oi] ? state.own[oi].name : '');
+    var looksKey = page + '|' + JSON.stringify(state.active) + '|' + state.dirty + '|' + (page === 3 ? ownNames.join(',') : '');
+    if (looksKey !== lastLooksKey) {
+    lastLooksKey = looksKey;
     while (looks.firstChild) looks.removeChild(looks.firstChild);
     var active = state.active;
     var i;
@@ -369,6 +400,7 @@ body.standalone { padding-top: 20px; } /* Vollbild vom Home-Bildschirm: Platz f�
         p.appendChild(document.createTextNode('Keine eigenen Looks gespeichert.'));
         looks.appendChild(p);
       }
+    }
     }
 
     var activeFx = {};
@@ -420,7 +452,7 @@ body.standalone { padding-top: 20px; } /* Vollbild vom Home-Bildschirm: Platz f�
   }
   function showBeat() {
     var t = Date.now();
-    if (t - lastDraw > 45) { lastDraw = t; drawPreview(); }
+    if (t - lastDraw > 66) { lastDraw = t; drawPreview(); }
     var b = appOnline ? beatNow() : null;
     var idx = -1;
     var hit = false;
@@ -491,10 +523,13 @@ body.standalone { padding-top: 20px; } /* Vollbild vom Home-Bildschirm: Platz f�
     var step = (x1 - x0) / n;
     var y = pvH / 2;
     var i;
-    pctx.globalAlpha = 0.35; // weicher Schein
-    for (i = 0; i < n; i++) { pctx.fillStyle = rgb(f, i * 3); pctx.fillRect(x0 + i * step, y - 12, step + 0.8, 24); }
-    pctx.globalAlpha = 1;
-    for (i = 0; i < n; i++) { pctx.fillStyle = rgb(f, i * 3); pctx.fillRect(x0 + i * step, y - 4, step + 0.8, 8); }
+    // Leicht für alte iPads: je 3 LEDs zu einem Abschnitt zusammengefasst, ein Durchgang.
+    var group = 3;
+    for (i = 0; i < n; i += group) {
+      var o = i * 3;
+      pctx.fillStyle = 'rgb(' + SCREEN[Math.max(f[o], f[o + 3], f[o + 6])] + ',' + SCREEN[Math.max(f[o + 1], f[o + 4], f[o + 7])] + ',' + SCREEN[Math.max(f[o + 2], f[o + 5], f[o + 8])] + ')';
+      pctx.fillRect(x0 + i * step, y - 6, step * group + 0.8, 12);
+    }
     var per = K.LAYOUT.perDisc;
     for (var d = 0; d < K.LAYOUT.discs; d++) {
       var cx = pvW - blockW - 4 + R + 6 + (d % 2) * (2 * R + 6);

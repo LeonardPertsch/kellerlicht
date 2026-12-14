@@ -16,6 +16,11 @@ app.setName('Kellerlicht');
 const profile = arg('profile');
 app.setPath('userData', path.join(app.getPath('appData'), profile ? `Kellerlicht-${profile}` : 'Kellerlicht'));
 
+// Chromium drosselt verdeckte/minimierte Fenster sonst stark (Zeitgeber bis 1×/Minute).
+app.commandLine.appendSwitch('disable-background-timer-throttling');
+app.commandLine.appendSwitch('disable-renderer-backgrounding');
+app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
+
 const storeFile = () => path.join(app.getPath('userData'), 'kellerlicht.json');
 
 /** Einmalig: Speicherstand aus dem alten Ordner „Keller Light Studio“ übernehmen. */
@@ -84,6 +89,9 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // Lichter und Fernbedienung müssen weiterlaufen, auch wenn das Fenster hinter der DJ-Software
+      // liegt oder minimiert ist – keine Drosselung von Zeitgebern und Animationen im Hintergrund.
+      backgroundThrottling: false,
     },
   });
 
