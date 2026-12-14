@@ -1,7 +1,7 @@
 import QRCode from 'qrcode';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { LITE } from '../lite';
-import type { ClientStatus, RemoteClient } from '../remote/client';
+import { forgetSession, type ClientStatus, type RemoteClient } from '../remote/client';
 import { newSession } from '../remote/protocol';
 import { remoteHost } from '../remote/host';
 import { store, useStore } from '../state/store';
@@ -122,6 +122,9 @@ export function RemoteBar({ client }: { client: RemoteClient }) {
         : !st.online
           ? `Keine Verbindung zum Server${st.error ? `: ${st.error}` : ''}`
           : 'Laptop nicht verbunden – läuft Kellerlicht und ist die Fernbedienung an?'}
+      <button className="remote-bar-off" onClick={() => confirm('Fernbedienung auf diesem Gerät beenden?') && forgetSession()}>
+        TRENNEN
+      </button>
     </div>
   );
 }

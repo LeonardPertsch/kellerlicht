@@ -80,9 +80,10 @@ function draw(ctx: CanvasRenderingContext2D, frame: Uint8Array, w: number, h: nu
 
   // Teller: 2 × 2 wie an der Wand, in LED-Reihenfolge oben links, oben rechts, unten links, unten rechts.
   const per = DISCS.ledsPerDisc;
-  const R = Math.max(18, Math.min(h * 0.155, w * 0.11));
-  const cy0 = h * 0.38 + R;
-  const gapY = R * 2.35;
+  // Größe so, dass beide Teller-Reihen immer unter die Kette passen (0,34 h … 0,94 h).
+  const R = Math.max(14, Math.min(h * 0.14, w * 0.11));
+  const cy0 = h * 0.34 + R;
+  const gapY = R * 2.3;
   const gapX = Math.max(R * 2.6, Math.min(w * 0.34, R * 4.2));
   const ringR = R * (DISCS.ringDiameter / DISCS.diameter) * 1.25;
   const dot = Math.max(2, R * 0.075);

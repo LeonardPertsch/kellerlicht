@@ -23,6 +23,8 @@ body {
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
+  -webkit-touch-callout: none;
+  -webkit-text-size-adjust: 100%;
 }
 button {
   font: inherit; color: inherit; background: none; border: 0; padding: 0;
@@ -31,7 +33,7 @@ button {
 button:disabled { opacity: 0.3; cursor: default; }
 input { user-select: text; -webkit-user-select: text; }
 
-.app { display: grid; grid-template-rows: 72px minmax(0, 1fr); height: 100vh; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 72px minmax(0, 1fr); height: 100vh; height: 100dvh; }
 
 /* ---------- Grundelemente ---------- */
 .btn {
@@ -306,10 +308,40 @@ input { user-select: text; -webkit-user-select: text; }
 .lite-note small { font-weight: 500; letter-spacing: 0.04em; color: var(--dim); }
 .app.lite { --cell-h: clamp(54px, 7.4vh, 84px); }
 
-/* ---------- Schmale Bildschirme (Website auf dem Handy/Tablet) ---------- */
-@media (max-width: 900px) {
+/* ---------- Tablet quer, schmaler als 1100 px (z. B. iPad 10,2" / mini) ---------- */
+@media (max-width: 1099px) and (orientation: landscape) {
+  .topbar { gap: 6px; }
+  .lite-note { display: none; }
+  .body { grid-template-columns: minmax(0, 1fr) 300px; }
+  .bpm-readout { width: 104px; }
+  .btn.wide { min-width: 70px; }
+  .section-head { height: 34px; }
+  .head-btn, .tabs button { min-height: 34px; height: 34px; }
+}
+
+/* ---------- Tablet hoch (iPad im Hochformat): Einstellungen unter das Bedienfeld ---------- */
+@media (min-width: 700px) and (max-width: 1099px) and (orientation: portrait) {
   html, body, #root { height: auto; overflow: auto; }
-  .app { height: auto; min-height: 100vh; grid-template-rows: auto auto; }
+  .app { height: auto; min-height: 100vh; min-height: 100dvh; grid-template-rows: auto auto auto; }
+  .lite-note { display: none; }
+  .topbar { flex-wrap: wrap; }
+  .master { order: 10; flex: 1 1 100%; max-width: none; margin-left: 0; }
+  .blackout { margin-left: auto; }
+  .body { grid-template-columns: 1fr; }
+  .main-col { grid-template-rows: auto auto auto; }
+  .preview, .preview.flat { height: 34vh; min-height: 260px; }
+  .app.lite { --cell-h: 68px; }
+  .panel { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+  .panel > .panel-head, .panel > .master-colors, .panel > .layer-list { grid-column: 1; }
+  .panel > .settings { grid-column: 2; grid-row: 1 / span 4; border-top: 0; border-left: 1px solid var(--line); margin-top: 0; }
+  .layer-list { max-height: none; }
+  .app { --cell-h: 64px; }
+}
+
+/* ---------- Handy (schmaler als 700 px) ---------- */
+@media (max-width: 699px) {
+  html, body, #root { height: auto; overflow: auto; }
+  .app { height: auto; min-height: 100vh; min-height: 100dvh; grid-template-rows: auto auto; }
   .topbar { flex-wrap: wrap; gap: 6px; }
   .master { order: 10; flex: 1 1 100%; max-width: none; margin-left: 0; }
   .lite-note { display: none; }
@@ -342,7 +374,12 @@ input { user-select: text; -webkit-user-select: text; }
 .remote-bar.ok { color: #3ddc84; }
 .remote-bar.off { color: #ffb347; }
 .app:has(.remote-bar) { grid-template-rows: 72px auto minmax(0, 1fr); }
-@media (max-width: 900px) {
+@media (max-width: 699px), (max-width: 1099px) and (orientation: portrait) {
   .remote-body { grid-template-columns: 1fr; }
-  .app:has(.remote-bar) { grid-template-rows: auto auto auto; }
+  .app:has(.remote-bar) { grid-template-rows: auto auto auto auto; }
 }
+
+/* iPad/iPhone: Ränder (Home-Balken, Kamera) freilassen; Eingabefelder ≥ 16 px, sonst zoomt Safari. */
+.app { padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+input { font-size: 16px !important; }
+.remote-bar-off { margin-left: auto; height: 32px; padding: 0 12px; border: 1px solid var(--line); color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 0.1em; }

@@ -24,6 +24,8 @@ export class RemoteClient {
   private lastSync = clock.syncCount;
   private since = 0;
   private sending: Promise<unknown> = Promise.resolve();
+  private waiting: AbortController | null = null;
+  private wakeLock: { release(): Promise<void> } | null = null;
   status: ClientStatus = { online: false, appOnline: false, error: '' };
   private listeners = new Set<() => void>();
 
@@ -57,7 +59,30 @@ export class RemoteClient {
         this.send({ t: 'bpm', bpm: clock.bpm });
       }
     });
+    // iPad: nach dem Aufwecken sofort neu abfragen statt die laufende Anfrage abzuwarten,
+    // und den Bildschirm anlassen, solange die Fernbedienung offen ist.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        this.waiting?.abort();
+        void this.keepAwake();
+      }
+    });
+    window.addEventListener('pointerdown', () => void this.keepAwake(), { passive: true });
+    void this.keepAwake();
     void this.loop();
+  }
+
+  private async keepAwake() {
+    if (this.wakeLock || document.visibilityState !== 'visible') return;
+    try {
+      const wl = (navigator as Navigator & { wakeLock?: { request(t: 'screen'): Promise<{ release(): Promise<void>; addEventListener(e: string, f: () => void): void }> } }).wakeLock;
+      if (!wl) return;
+      const lock = await wl.request('screen');
+      this.wakeLock = lock;
+      lock.addEventListener('release', () => (this.wakeLock = null));
+    } catch {
+      // ohne Freigabe (z. B. ältere Safari-Version) läuft es trotzdem, nur der Bildschirm kann ausgehen
+    }
   }
 
   subscribe(fn: () => void) {
@@ -112,17 +137,19 @@ export class RemoteClient {
   private async loop() {
     for (;;) {
       try {
-        const r = await callApi<{ at: number; state: HostState | null; appOnline: boolean }>(this.api, {
-          op: 'state',
-          s: this.session,
-          since: this.since,
-        });
+        this.waiting = new AbortController();
+        const r = await callApi<{ at: number; state: HostState | null; appOnline: boolean }>(
+          this.api,
+          { op: 'state', s: this.session, since: this.since },
+          this.waiting.signal,
+        );
         this.setStatus({ online: true, appOnline: r.appOnline, error: '' });
         if (r.state && r.at > this.since) {
           this.since = r.at;
           this.apply(r.state);
         }
       } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') continue; // aufgewacht → sofort neu
         this.setStatus({ online: false, error: err instanceof Error ? err.message : String(err) });
         await sleep(3000);
       }
@@ -130,9 +157,34 @@ export class RemoteClient {
   }
 }
 
-/** Sitzungscode aus der Adresse (…/kellerlicht/?s=…), falls die Seite als Fernbedienung geöffnet wurde. */
+const SESSION_KEY = 'kellerlicht.remote-session';
+const validSession = (s: string | null) => !!s && /^[a-f0-9]{32,64}$/.test(s);
+
+/**
+ * Sitzungscode aus der Adresse (…/kellerlicht/?s=…). Wird gemerkt, damit die Seite auch ohne Code
+ * im Link (z. B. vom Home-Bildschirm des iPads) wieder als Fernbedienung startet.
+ */
 export function sessionFromUrl(): string | null {
   if (typeof location === 'undefined') return null;
-  const s = new URLSearchParams(location.search).get('s');
-  return s && /^[a-f0-9]{32,64}$/.test(s) ? s : null;
+  const fromUrl = new URLSearchParams(location.search).get('s');
+  try {
+    if (validSession(fromUrl)) {
+      localStorage.setItem(SESSION_KEY, fromUrl!);
+      return fromUrl;
+    }
+    const saved = localStorage.getItem(SESSION_KEY);
+    return validSession(saved) ? saved : null;
+  } catch {
+    return validSession(fromUrl) ? fromUrl : null;
+  }
+}
+
+/** Fernbedienung auf diesem Gerät beenden: gemerkten Code vergessen, als reine Vorschau neu laden. */
+export function forgetSession() {
+  try {
+    localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // egal
+  }
+  location.replace(location.origin + location.pathname);
 }

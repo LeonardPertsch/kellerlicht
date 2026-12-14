@@ -108,7 +108,14 @@ Wer den QR-Code hat, kann steuern, solange die App läuft und die Fernbedienung 
 **NEUER CODE** macht alte Links ungültig. SYNC vom Handy hat die Verzögerung des Internets
 (meist 0,1–0,3 s) – für exaktes Sync am Laptop drücken.
 
-Ohne `?s=…` im Link zeigt die Webseite nur eine Vorschau zum Ausprobieren.
+**Auf dem iPad** (dafür ist die Fernbedienung gedacht): QR-Code mit der Kamera scannen, die Seite in
+Safari öffnen, dann *Teilen → Zum Home-Bildschirm*. Kellerlicht startet danach als Vollbild-App
+ohne Safari-Leisten und bleibt mit dem Laptop verbunden (der Code wird auf dem Gerät gemerkt;
+**TRENNEN** oben in der Statuszeile vergisst ihn). Quer sieht es aus wie die Desktop-App, hoch
+stehen die Einstellungen unter dem Bedienfeld. Solange die Seite offen ist, bleibt der Bildschirm an;
+nach dem Aufwecken verbindet sie sich sofort neu.
+
+Ohne `?s=…` im Link (und ohne gemerkten Code) zeigt die Webseite nur eine Vorschau zum Ausprobieren.
 Die Adresse lässt sich für eigene Builds in `.env.local` vorbelegen (`VITE_REMOTE_URL=…`).
 
 ## Bedienung
