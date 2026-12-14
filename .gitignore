@@ -5,3 +5,4 @@ smoke.png
 .DS_Store
 *.log
 *.local
+public/engine-es5.js

@@ -118,9 +118,12 @@ bleibt der Bildschirm an; nach dem Aufwecken verbindet sie sich sofort neu.
 **Alte iPads:** Die volle Webseite läuft ab iOS 12 (der Web-Build übersetzt den Code in älteres
 JavaScript, rüstet fehlende Funktionen nach und ersetzt Pointer-Events durch Touch). Noch ältere Geräte
 – z. B. ein **iPad mini 1 mit iOS 9** – werden automatisch auf `einfach.html` umgeleitet: eine schlichte
-Fernbedienung in reinem HTML und altem JavaScript, ohne Vorschau, aber mit allen wichtigen Knöpfen
+Fernbedienung in reinem HTML und altem JavaScript, mit einer flachen Live-Vorschau (Streifen + 4 Teller)
+und allen wichtigen Knöpfen
 (Looks, Effekte, Teller, Masterfarbe, BPM (−/+, eintippen, TAP, SYNC) mit Takt-Anzeige, Master, Blackout, Flash/Strobe). Sie schickt
-einfache Befehle („Preset 5“, „Teller Kreuz“ …), die Lichter rechnet die App. `einfach.html` lässt sich
+einfache Befehle („Preset 5“, „Teller Kreuz“ …), die Lichter rechnet die App. Die Vorschau rechnet
+dieselbe Licht-Engine auf dem Gerät selbst (`engine-es5.js`, von `scripts/build-engine-es5.mjs` nach ES5
+übersetzt; ein Test prüft, dass sie für alle Presets exakt dasselbe Bild liefert wie die App). `einfach.html` lässt sich
 auch auf neuen Geräten direkt öffnen; mit `?voll` im Link wird nie umgeleitet.
 
 Die Adresse lässt sich für eigene Builds in `.env.local` vorbelegen (`VITE_REMOTE_URL=…`).
@@ -227,7 +230,7 @@ WLED-JSON-API, DDP) an die WLED-Geräte.
 ## Was wirklich getestet ist
 
 - **macOS (Apple Silicon, Electron 45):** App startet aus dem Quellcode und installiert, Keller mit Kette,
-  DJ-Tisch und 300 LEDs wird gerendert, Typecheck und alle 43 Tests grün.
+  DJ-Tisch und 300 LEDs wird gerendert, Typecheck und alle 44 Tests grün.
 - **Oberfläche im Browser (Chromium) bei 1280 × 770:** Presets, Effekte, eigene Looks, Masterfarbe,
   BPM-Eingabe, 3D an/aus – nichts wird abgeschnitten, 60 fps. Bedient mit Maus, nicht per Touchscreen.
 - **WLED:** gegen ein simuliertes WLED-Gerät getestet (Suche per mDNS, Einrichten über die JSON-API,

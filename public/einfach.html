@@ -58,6 +58,8 @@ button:active { background: #2a2a30; }
 .master span { font-size: 10px; letter-spacing: 2px; color: #7c7c85; margin-right: 10px; }
 .master input { -webkit-flex: 1; flex: 1; height: 44px; }
 .hold { padding: 0 16px; border-style: dashed !important; }
+.preview { height: 72px; background: #050506; border: 1px solid #2a2a2f; margin-top: 6px; }
+.preview canvas { display: block; width: 100%; height: 100%; }
 .hold.on { background: #fff; color: #000; }
 h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; font-weight: bold; }
 .tabs button { height: 44px; padding: 0 14px; color: #7c7c85; }
@@ -96,6 +98,8 @@ h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; f
     <button id="strobe" class="hold">STROBE</button>
   </div>
 
+  <div class="preview" id="previewBox"><canvas id="pv"></canvas></div>
+
   <h2>LOOKS</h2>
   <div class="row tabs" id="tabs"></div>
   <div class="row grid" id="looks"></div>
@@ -124,6 +128,7 @@ h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; f
   </div>
 </div>
 
+<script src="engine-es5.js"></script>
 <script>
 (function () {
   'use strict';
@@ -331,6 +336,8 @@ h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; f
     return state.beat + ((Date.now() + clockOffset - state.wall) * state.bpm) / 60000;
   }
   function showBeat() {
+    var t = Date.now();
+    if (t - lastDraw > 45) { lastDraw = t; drawPreview(); }
     var b = appOnline ? beatNow() : null;
     var idx = -1;
     var hit = false;
@@ -355,6 +362,66 @@ h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; f
   } else {
     setInterval(showBeat, 30);
   }
+
+  // ---- Vorschau: Streifen + 4 Teller, berechnet mit derselben Engine wie die App ----
+  var K = window.KLEngine;
+  var pv = $('pv');
+  var pctx = pv.getContext ? pv.getContext('2d') : null;
+  var engine = K && pctx ? new K.LightEngine(K.LAYOUT.strip, K.LAYOUT.discs, K.LAYOUT.perDisc) : null;
+  if (!engine) $('previewBox').style.display = 'none';
+  var pvW = 0;
+  var pvH = 0;
+  function pvSize() {
+    var r = pv.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    pvW = Math.max(1, Math.round(r.width));
+    pvH = Math.max(1, Math.round(r.height));
+    pv.width = pvW * dpr;
+    pv.height = pvH * dpr;
+    pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function rgb(f, i) { return 'rgb(' + f[i] + ',' + f[i + 1] + ',' + f[i + 2] + ')'; }
+  function drawPreview() {
+    if (!engine) return;
+    if (!pvW) pvSize();
+    pctx.fillStyle = '#050506';
+    pctx.fillRect(0, 0, pvW, pvH);
+    var b = appOnline ? beatNow() : null;
+    if (b === null || !state) return;
+    var f = engine.render({
+      beat: b, bpm: state.bpm, time: Date.now(), layers: state.layers || [], master: state.master,
+      blackout: !!state.blackout, holdFlash: !!state.holdFlash, holdStrobe: !!state.holdStrobe,
+      discs: state.discs, masterColor: K.masterById(state.masterColor)
+    });
+    var n = K.LAYOUT.strip;
+    // Teller rechts als 2 × 2, so groß wie die Leiste hoch ist.
+    var R = Math.floor((pvH - 12) / 4);
+    var blockW = R * 4 + 16;
+    var x0 = 10;
+    var x1 = pvW - blockW - 14;
+    var step = (x1 - x0) / n;
+    var y = pvH / 2;
+    var i;
+    pctx.globalAlpha = 0.35; // weicher Schein
+    for (i = 0; i < n; i++) { pctx.fillStyle = rgb(f, i * 3); pctx.fillRect(x0 + i * step, y - 12, step + 0.8, 24); }
+    pctx.globalAlpha = 1;
+    for (i = 0; i < n; i++) { pctx.fillStyle = rgb(f, i * 3); pctx.fillRect(x0 + i * step, y - 4, step + 0.8, 8); }
+    var per = K.LAYOUT.perDisc;
+    for (var d = 0; d < K.LAYOUT.discs; d++) {
+      var cx = pvW - blockW - 4 + R + 6 + (d % 2) * (2 * R + 6);
+      var cy = 6 + R + (d < 2 ? 0 : 2 * R + 0);
+      pctx.fillStyle = '#141418';
+      pctx.beginPath(); pctx.arc(cx, cy, R, 0, Math.PI * 2); pctx.fill();
+      for (var k = 0; k < per; k++) {
+        var ang = -Math.PI / 2 + (k / per) * Math.PI * 2;
+        pctx.fillStyle = rgb(f, (n + d * per + k) * 3);
+        pctx.beginPath(); pctx.arc(cx + Math.cos(ang) * R * 0.62, cy + Math.sin(ang) * R * 0.62, Math.max(1.6, R * 0.17), 0, Math.PI * 2); pctx.fill();
+      }
+    }
+  }
+  window.addEventListener('resize', function () { pvW = 0; }, false);
+  window.addEventListener('orientationchange', function () { pvW = 0; }, false);
+  var lastDraw = 0;
 
   // ---- BPM eintippen (Zahlenfeld) ----
   var padText = '';

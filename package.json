@@ -15,7 +15,7 @@
     "dev": "concurrently -k -n vite,app -c gray,red \"vite\" \"wait-on tcp:127.0.0.1:5199 && electron . --dev-url=http://127.0.0.1:5199\"",
     "web": "vite",
     "build": "tsc --noEmit && vite build",
-    "build:web": "tsc --noEmit && vite build --mode lite --outDir ../nas-website/kellerlicht --emptyOutDir",
+    "build:web": "node scripts/build-engine-es5.mjs && tsc --noEmit && vite build --mode lite --outDir ../nas-website/kellerlicht --emptyOutDir",
     "start": "npm run build && electron .",
     "test": "vitest run",
     "smoke": "npm run build && electron . --screenshot=smoke.png",
