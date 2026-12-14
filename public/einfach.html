@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Kellerlicht">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon.png">
@@ -89,6 +89,11 @@ h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; f
 .slide { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
 .slide input { -webkit-flex: 1; flex: 1; height: 44px; }
 .slide span { width: 48px; text-align: right; color: #7c7c85; font-size: 14px; }
+body.standalone { padding-top: 20px; } /* Vollbild vom Home-Bildschirm: Platz für die Uhrzeitleiste */
+.install { display: none; padding: 12px; background: #1d1d22; border-bottom: 1px solid #3a3a42; font-size: 14px; line-height: 1.4; }
+.install.show { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.install span { -webkit-flex: 1; flex: 1; }
+.install button { height: 44px; padding: 0 16px; margin-left: 10px; }
 .info { color: #505058; font-size: 11px; margin: 16px 0 24px; }
 @media (min-width: 900px) {
   .grid button { width: 15.6%; }
@@ -97,6 +102,11 @@ h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; f
 </style>
 </head>
 <body>
+<div class="install" id="install">
+  <span><b>Vollbild ohne Adressleiste:</b> oben auf <b>Teilen</b> (Kästchen mit Pfeil) tippen →
+  <b>„Zum Home-Bildschirm“</b>. Danach Kellerlicht über das neue Icon starten.</span>
+  <button id="installOk">OK</button>
+</div>
 <div class="head">
   <div id="status" class="status"><span class="dot"></span><span id="statusText">Verbinde …</span></div>
   <button id="blackout" class="blackout">BLACKOUT</button>
@@ -175,6 +185,7 @@ h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; f
       done(xhr.status >= 200 && xhr.status < 300 ? null : (data && data.error) || ('HTTP ' + xhr.status), data);
     };
     xhr.onerror = function () { done('Keine Verbindung', null); };
+    xhr.onabort = function () { done('abort', null); };
     xhr.ontimeout = function () { done('Zeitüberschreitung', null); };
     xhr.send(JSON.stringify(body));
   }
@@ -183,10 +194,14 @@ h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; f
   // gesendeten Befehle enthält (sonst springt die Anzeige kurz zurück).
   var lastSent = 0;
   var waitingSince = 0;
+  var inFlight = 0;
   function send(cmd) {
     applyLocal(cmd);
     waitingSince = Date.now();
+    inFlight++;
     post({ op: 'cmd', cmd: cmd }, 8000, function (err, data) {
+      inFlight--;
+      if (err === 'abort') { send(cmd); return; } // abgebrochen → nochmal schicken
       if (err) setStatus(false, err);
       else if (data && data.seq > lastSent) lastSent = data.seq;
     });
@@ -362,6 +377,7 @@ h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; f
 
   function poll() {
     post({ op: 'state', since: since }, 15000, function (err, data) {
+      if (err === 'abort') { setTimeout(poll, 50); return; } // vom Wach-halten-Trick abgebrochen
       if (err || !data) {
         setStatus(false, err === 'Kellerlicht-App war noch nie verbunden' ? 'Laptop noch nie verbunden' : 'Keine Verbindung zum Server – versuche es erneut …');
         setTimeout(poll, 3000);
@@ -719,6 +735,42 @@ h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; f
     masterDragging = false;
     send({ t: 'set', key: 'master', value: m.value / 100 });
   }, false);
+
+  // ---- Vollbild & wach halten ----
+  var standalone = !!window.navigator.standalone;
+  if (standalone) document.body.className += ' standalone';
+  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  var iosMajor = (function () { var m = /OS (\d+)_/.exec(navigator.userAgent); return m ? parseInt(m[1], 10) : 0; })();
+  var hintSeen = false;
+  try { hintSeen = localStorage.getItem('kellerlicht.install-hint') === '1'; } catch (e) { hintSeen = false; }
+  if (isIOS && !standalone && !hintSeen) $('install').className = 'install show';
+  onTap($('installOk'), function () {
+    $('install').className = 'install';
+    try { localStorage.setItem('kellerlicht.install-hint', '1'); } catch (e) { /* egal */ }
+  });
+
+  // Neuere Geräte: Wake-Lock. Alte iPads (iOS 9 und älter) kennen das nicht – dort hilft der
+  // bekannte Trick: alle 15 s einen Seitenaufruf starten und sofort abbrechen. Das zählt als
+  // Aktivität, die Seite bleibt dabei stehen. Läuft gerade ein Befehl, wird gewartet.
+  var lock = null;
+  function wake() {
+    if (navigator.wakeLock && !lock && !document.hidden) {
+      navigator.wakeLock.request('screen').then(function (l) {
+        lock = l;
+        l.addEventListener('release', function () { lock = null; });
+      }, function () { /* nicht erlaubt – egal */ });
+    }
+  }
+  document.addEventListener('click', wake, false);
+  document.addEventListener('visibilitychange', wake, false);
+  wake();
+  if (!navigator.wakeLock && isIOS && iosMajor > 0 && iosMajor < 10) {
+    setInterval(function () {
+      if (document.hidden || inFlight > 0 || $('padBg').className.indexOf('open') >= 0) return;
+      window.location.href = window.location.href.split('#')[0];
+      setTimeout(function () { window.stop(); }, 0);
+    }, 15000);
+  }
 
   // Kein Doppeltipp-Zoom / Pinch auf alten iPads.
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, false);

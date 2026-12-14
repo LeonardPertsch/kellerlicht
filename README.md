@@ -126,6 +126,12 @@ dieselbe Licht-Engine auf dem Gerät selbst (`engine-es5.js`, von `scripts/build
 übersetzt; ein Test prüft, dass sie für alle Presets exakt dasselbe Bild liefert wie die App). `einfach.html` lässt sich
 auch auf neuen Geräten direkt öffnen; mit `?voll` im Link wird nie umgeleitet.
 
+**iPad als feste Fernbedienung:** Seite in Safari öffnen → *Teilen → Zum Home-Bildschirm* → ab dann über
+das Icon starten (Vollbild ohne Adressleiste; ein Hinweis erklärt das beim ersten Öffnen in Safari).
+Wach bleiben: neuere Geräte per Wake-Lock; auf iOS 9 und älter startet die Seite alle 15 s einen
+abgebrochenen Seitenaufruf, der als Aktivität zählt. Ganz sicher: *Einstellungen → Allgemein →
+Automatische Sperre → Nie*; mit *Geführter Zugriff* (Bedienungshilfen) bleibt das iPad zusätzlich in der App.
+
 Die Adresse lässt sich für eigene Builds in `.env.local` vorbelegen (`VITE_REMOTE_URL=…`).
 
 ## Bedienung
