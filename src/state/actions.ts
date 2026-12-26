@@ -140,7 +140,8 @@ export function tapOwn(idx: number) {
   const existing = s.own[idx];
   if (s.saveMode) {
     const own = s.own.slice();
-    if (s.layers.length === 0) {
+    // Leeren nur, wenn wirklich nichts leuchtet (ein Look kann auch nur aus Tellern bestehen).
+    if (s.layers.length === 0 && s.discs.mode === 'off') {
       own[idx] = null;
       const wasActive = s.active?.kind === 'own' && s.active.idx === idx;
       store.set({ own, saveMode: false, active: wasActive ? null : s.active });

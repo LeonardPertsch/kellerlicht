@@ -4,7 +4,7 @@
  *
  * frame: 3 Bytes pro LED (R, G, B), Werte 0..255, Master und Blackout sind bereits eingerechnet.
  * Reihenfolge: erst die 300 Strip-LEDs (LED 0 zuerst), danach die 4 Teller mit je 12 LEDs
- * (oben links, oben rechts, unten links, unten rechts; im Ring ab 12 Uhr im Uhrzeigersinn). Das Array wird jeden Frame wiederverwendet – wer es asynchron
+ * (von links nach rechts, wie die Daten-Kette; im Ring ab 12 Uhr im Uhrzeigersinn). Das Array wird jeden Frame wiederverwendet – wer es asynchron
  * verschickt, muss es vorher kopieren.
  *
  * Geplant sind zwei ESP32: einer für die Kette, einer für die Teller (siehe OUTPUTS in

@@ -8,8 +8,9 @@ import type { Scene } from './types';
  * Ein schwacher Grundschein („Einfarbig“) wirkt auf echten LEDs viel heller als auf dem Bildschirm
  * und nimmt Lauf- und Blitzeffekten den Kontrast – er steht nur dort, wo er zum Look gehört.
  *
- * 48 fertige Looks, gestaltet in Rot (die Masterfarbe dreht sie in jede andere Farbe).
- * Je 16: ruhig, Party, Beauty (weiche Wellen mit Akzentfarben).
+ * 64 fertige Looks, gestaltet in Rot (die Masterfarbe dreht sie in jede andere Farbe).
+ * Je 16: ruhig, Party, Beauty (weiche Wellen mit Akzentfarben), Club (minimalistisch).
+ * Club steht in der App vorne, liegt aber hinten in der Liste, damit gespeicherte Indizes gültig bleiben.
  * Presets bleiben immer unverändert: laden, anpassen und unter „Eigene“ speichern.
  */
 function looks(): Scene[] {
@@ -339,14 +340,32 @@ function looks(): Scene[] {
         L('colorwave', { color: '#ff0000', color2: '#ff60a0', division: 8, size: 0.2, intensity: 0.5, blend: 'add' }),
       ],
     },
+    // ---------- Club (minimalistisch: wenig auf einmal, viel Dunkel, klare Akzente) ----------
+    { name: 'Rotlicht', layers: [L('solid', { color: '#ff0000', intensity: 0.35 })] },
+    { name: 'Langsam', layers: [L('breathe', { color: '#ff0000', division: 16, size: 0.95, intensity: 0.8 })] },
+    { name: 'Kick', layers: [L('beatflash', { color: '#ff0000', division: 1, size: 0.15 })] },
+    { name: 'Nur Teller', layers: [] },
+    { name: 'Scan', layers: [L('scanner', { color: '#ff0000', division: 8, size: 0.06 })] },
+    { name: 'Punkt', layers: [L('runner', { color: '#ff0000', division: 16, size: 0, intensity: 0.9 })] },
+    { name: 'Blöcke', layers: [L('blocks', { color: '#ff0000', division: 1, size: 0.2 })] },
+    { name: 'Halbtakt', layers: [L('beatflash', { color: '#ff0000', division: 2, size: 0.4 })] },
+    { name: 'Mitte', layers: [L('blocks', { color: '#ff0000', division: 1, size: 0.2, direction: 'out' })] },
+    { name: 'Taktblitz', layers: [L('beatflash', { color: '#ff2a10', division: 4, size: 0.05 })] },
+    { name: 'Funke', layers: [L('sparkle', { color: '#ff1a00', division: 2, size: 0.03 })] },
+    { name: 'Pendel', layers: [L('scanner', { color: '#ff0000', division: 4, size: 0.25 })] },
+    { name: 'Lauf', layers: [L('runner', { color: '#ff0000', division: 1, size: 0.04 })] },
+    { name: 'Schatten', layers: [L('solid', { color: '#ff0000', intensity: 0.1 })] },
+    { name: 'Wechsel', layers: [L('blocks', { color: '#ff0000', division: 2, size: 0 })] },
+    { name: 'Doppelkick', layers: [L('beatflash', { color: '#ff0000', division: 0.5, size: 0.1, intensity: 0.8 })] },
   ];
 }
 
-/** Teller pro Seite (ruhig, Party, Beauty) und Abweichungen für einzelne Looks. */
+/** Teller pro Seite (ruhig, Party, Beauty, Club) und Abweichungen für einzelne Looks. */
 const PAGE_DISCS: Partial<DiscSettings>[] = [
   { mode: 'follow' },
   { mode: 'alternate', division: 1 },
   { mode: 'follow' },
+  { mode: 'off' },
 ];
 
 const DISC_LOOKS: Record<string, Partial<DiscSettings>> = {
@@ -378,6 +397,20 @@ const DISC_LOOKS: Record<string, Partial<DiscSettings>> = {
   Wellenreiter: { mode: 'alternate', division: 1 },
   Kirschblüte: { mode: 'rotate', division: 16, color: '#ff90c0', intensity: 0.6 },
   'Glut & Gold': { mode: 'glow', color: '#ffb040', intensity: 0.5 },
+  // Club
+  Rotlicht: { mode: 'glow', intensity: 0.35 },
+  Langsam: { mode: 'breathe', division: 16, intensity: 0.6 },
+  'Nur Teller': { mode: 'pulse', division: 1 },
+  Scan: { mode: 'dot', division: 8, intensity: 0.7 },
+  Blöcke: { mode: 'alternate', division: 1 },
+  Halbtakt: { mode: 'sides', division: 2 },
+  Mitte: { mode: 'rows', division: 1 },
+  Taktblitz: { mode: 'pulse', division: 4 },
+  Pendel: { mode: 'pingpong', division: 1 },
+  Lauf: { mode: 'alternate', division: 1 },
+  Schatten: { mode: 'dot', division: 16, intensity: 0.5 },
+  Wechsel: { mode: 'sides', division: 2 },
+  Doppelkick: { mode: 'cross', division: 0.5 },
 };
 
 export function builtinScenes(): Scene[] {

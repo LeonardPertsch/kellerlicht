@@ -115,15 +115,15 @@ function StripMonitor() {
 const RING_W = 120;
 const RING_H = 56;
 
-/** Die 4 Teller als kleine LED-Kreise (2 × 2, wie an der Wand). */
+/** Die 4 Teller als kleine LED-Kreise, in einer Reihe wie an der Wand (links → rechts). */
 function drawRings(ctx: CanvasRenderingContext2D, frame: Uint8Array, offset: number) {
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, RING_W, RING_H);
   const per = DISCS.ledsPerDisc;
   const r = 10;
   DISCS.centers.forEach((_, d) => {
-    const cx = d % 2 === 0 ? 34 : 86;
-    const cy = d < 2 ? 15 : 41;
+    const cx = 15 + d * 30;
+    const cy = RING_H / 2;
     for (let k = 0; k < per; k++) {
       const o = (offset + d * per + k) * 3;
       const a = Math.PI / 2 - (k / per) * Math.PI * 2;

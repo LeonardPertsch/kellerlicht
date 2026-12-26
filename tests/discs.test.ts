@@ -34,7 +34,7 @@ describe('Teller', () => {
     for (let d = 0; d < 4; d++) expect(disc(glow, d)[0]).toBe(255);
   });
 
-  it('Wechsel: auf jedem Schlag ist ein anderer Teller hell, im Kreis', () => {
+  it('Lauf: auf jedem Schlag ist der nächste Teller hell, von links nach rechts', () => {
     const e = new LightEngine(N, 4, PER);
     const s: DiscSettings = { mode: 'alternate', color: '#ff0000', division: 1, intensity: 1 };
     const brightest = (beat: number) => {
@@ -42,7 +42,30 @@ describe('Teller', () => {
       const sums = [0, 1, 2, 3].map((d) => sum(disc(f, d)));
       return sums.indexOf(Math.max(...sums));
     };
-    expect([0, 1, 2, 3].map((b) => brightest(b + 0.01))).toEqual([0, 1, 3, 2]);
+    expect([0, 1, 2, 3, 4].map((b) => brightest(b + 0.01))).toEqual([0, 1, 2, 3, 0]);
+  });
+
+  it('Hin & her: ein Teller wandert links → rechts → links, die anderen bleiben dunkel', () => {
+    const e = new LightEngine(N, 4, PER);
+    const s: DiscSettings = { mode: 'pingpong', color: '#ff0000', division: 1, intensity: 1 };
+    const lit = (beat: number) => {
+      const f = e.render({ ...base, beat, layers: [], discs: s });
+      return [0, 1, 2, 3].filter((d) => sum(disc(f, d)) > 0);
+    };
+    expect([0, 1, 2, 3, 4, 5, 6].map((b) => lit(b + 0.01))).toEqual([[0], [1], [2], [3], [2], [1], [0]]);
+  });
+
+  it('Punkt: pro Teller leuchten höchstens zwei benachbarte LEDs', () => {
+    const e = new LightEngine(N, 4, PER);
+    const s: DiscSettings = { mode: 'dot', color: '#ff0000', division: 4, intensity: 1 };
+    for (const beat of [0, 0.37, 1.9, 3.2]) {
+      const f = e.render({ ...base, beat, layers: [], discs: s });
+      for (let d = 0; d < 4; d++) {
+        const on = disc(f, d).filter((v, i) => i % 3 === 0 && v > 0).length;
+        expect(on).toBeGreaterThan(0);
+        expect(on).toBeLessThanOrEqual(2);
+      }
+    }
   });
 
   it('Folgen übernimmt die Farbe der Kette', () => {

@@ -24,36 +24,34 @@ function Pad({ def, layers }: { def: EffectDef; layers: Layer[] }) {
   );
 }
 
-/** Kleines Symbol: die 4 Teller (2 × 2), je nach Modus beleuchtet. */
+/** Kleines Symbol: die 4 Teller in einer Reihe (links → rechts), je nach Modus beleuchtet. */
 function DiscIcon({ mode }: { mode: DiscMode }) {
   const lit: Record<string, number[]> = {
     follow: [1, 0.6, 0.35, 0.15],
     glow: [1, 1, 1, 1],
     breathe: [0.55, 0.55, 0.55, 0.55],
     pulse: [1, 1, 1, 1],
-    alternate: [1, 0.2, 0.2, 0.2],
-    sides: [1, 0.2, 1, 0.2],
-    rows: [1, 1, 0.2, 0.2],
-    cross: [1, 0.2, 0.2, 1],
-    rotate: [0.35, 0.35, 0.35, 0.35],
-    sparkle: [0.35, 0.35, 0.35, 0.35],
+    alternate: [0.2, 1, 0.2, 0.2],
+    pingpong: [0.2, 0.2, 1, 0.2],
+    sides: [1, 1, 0.2, 0.2],
+    rows: [1, 0.2, 0.2, 1],
+    cross: [1, 0.2, 1, 0.2],
+    rotate: [0.3, 0.3, 0.3, 0.3],
+    dot: [0.15, 0.15, 0.15, 0.15],
     strobe: [1, 1, 1, 1],
   };
-  const pos = [
-    [10, 10],
-    [22, 10],
-    [10, 22],
-    [22, 22],
-  ];
+  const xs = [4.5, 12, 20, 27.5];
+  const y = 18;
   return (
     <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden>
-      {pos.map(([x, y], i) => (
-        <circle key={i} cx={x} cy={y} r="5" fill="currentColor" opacity={lit[mode]?.[i] ?? 0.3} />
+      {xs.map((x, i) => (
+        <circle key={i} cx={x} cy={y} r="3.4" fill="currentColor" opacity={lit[mode]?.[i] ?? 0.3} />
       ))}
-      {mode === 'rotate' && pos.map(([x, y], i) => <circle key={`r${i}`} cx={x} cy={y - 4} r="1.8" fill="currentColor" />)}
-      {mode === 'sparkle' && [[7, 8], [24, 13], [12, 24], [21, 20]].map(([x, y], i) => <circle key={`s${i}`} cx={x} cy={y} r="1.6" fill="currentColor" />)}
-      {mode === 'pulse' && <circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.5" />}
-      {mode === 'strobe' && <path d="M17 3 9 17h6l-2 12 10-16h-6z" fill="currentColor" />}
+      {(mode === 'rotate' || mode === 'dot') && xs.map((x, i) => <circle key={`r${i}`} cx={x} cy={y - 3.2} r="1.3" fill="currentColor" />)}
+      {mode === 'alternate' && <path d="M6 10h18l-3-3M24 10l-3 3" fill="none" stroke="currentColor" strokeWidth="1.4" opacity="0.7" />}
+      {mode === 'pingpong' && <path d="M9 10h14M9 10l3-3M9 10l3 3M23 10l-3-3M23 10l-3 3" fill="none" stroke="currentColor" strokeWidth="1.4" opacity="0.7" />}
+      {mode === 'pulse' && <path d="M2 27h28" stroke="currentColor" strokeWidth="1.5" opacity="0.5" />}
+      {mode === 'strobe' && <path d="M18 2 12 11h4l-2 6 7-9h-4z" fill="currentColor" />}
     </svg>
   );
 }
@@ -92,7 +90,7 @@ export function Effects() {
     <section className="effects">
       <Label text="BASIS · eine" span={4} />
       <Label text="AKZENTE" span={5} />
-      <Label text="HALTEN" span={2} />
+      <Label text="HALTEN" span={3} />
       {effectsIn('base').map((d) => <Pad key={d.id} def={d} layers={layers} />)}
       {effectsIn('accent').map((d) => <Pad key={d.id} def={d} layers={layers} />)}
       <HoldButton className="pad hold" active={holdFlash} onChange={setHoldFlash}>
@@ -103,15 +101,15 @@ export function Effects() {
         <EffectIcon id="holdstrobe" />
         <span>Strobe</span>
       </HoldButton>
-      <Label text="BEWEGUNG" span={6} />
-      <Label text="BEAUTY · Wellen mit Akzent" span={5} />
-      {effectsIn('motion').map((d) => <Pad key={d.id} def={d} layers={layers} />)}
-      {effectsIn('beauty').map((d) => <Pad key={d.id} def={d} layers={layers} />)}
       <button className="pad clear" onClick={clearAll} disabled={layers.length === 0}>
         <span className="x">×</span>
         <span>Alles aus</span>
       </button>
-      <Label text="TELLER · antippen = Modus, nochmal = aus" span={11} className="disc-label" />
+      <Label text="BEWEGUNG" span={7} />
+      <Label text="BEAUTY · Wellen mit Akzent" span={5} />
+      {effectsIn('motion').map((d) => <Pad key={d.id} def={d} layers={layers} />)}
+      {effectsIn('beauty').map((d) => <Pad key={d.id} def={d} layers={layers} />)}
+      <Label text="TELLER · antippen = Modus, nochmal = aus" span={12} className="disc-label" />
       {DISC_MODES.filter((m) => m.id !== 'off').map((m) => (
         <DiscPad key={m.id} mode={m.id} name={m.name} />
       ))}

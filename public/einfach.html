@@ -175,8 +175,10 @@ body.standalone { padding-top: 20px; } /* Vollbild vom Home-Bildschirm: Platz f√
   var state = null;
   var catalog = null;
   var since = 0;
-  var page = 0; // 0 ruhig, 1 party, 2 beauty, 3 eigene
-  var PAGES = ['RUHIG', 'PARTY', 'BEAUTY', 'EIGENE'];
+  var page = 0; // Index in PAGES
+  var PAGES = ['CLUB', 'RUHIG', 'PARTY', 'BEAUTY', 'EIGENE'];
+  // Welcher 16er-Block der Preset-Liste zu welchem Reiter geh√∂rt (Club liegt hinten in der Liste); -1 = eigene.
+  var BLOCK = [3, 0, 1, 2, -1];
   var built = false;
   var lastLooksKey = '';
 
@@ -368,14 +370,15 @@ body.standalone { padding-top: 20px; } /* Vollbild vom Home-Bildschirm: Platz f√
     var looks = $('looks');
     var ownNames = [];
     for (var oi = 0; oi < (state.own || []).length; oi++) ownNames.push(state.own[oi] ? state.own[oi].name : '');
-    var looksKey = page + '|' + JSON.stringify(state.active) + '|' + state.dirty + '|' + (page === 3 ? ownNames.join(',') : '');
+    var looksKey = page + '|' + JSON.stringify(state.active) + '|' + state.dirty + '|' + (BLOCK[page] < 0 ? ownNames.join(',') : '');
     if (looksKey !== lastLooksKey) {
     lastLooksKey = looksKey;
     while (looks.firstChild) looks.removeChild(looks.firstChild);
     var active = state.active;
     var i;
-    if (page < 3) {
-      for (i = page * catalog.perPage; i < Math.min(catalog.presets.length, (page + 1) * catalog.perPage); i++) {
+    if (BLOCK[page] >= 0) {
+      var b0 = BLOCK[page] * catalog.perPage;
+      for (i = b0; i < Math.min(catalog.presets.length, b0 + catalog.perPage); i++) {
         (function (idx) {
           var on = active && active.kind === 'presets' && active.idx === idx;
           button(looks, catalog.presets[idx] + (on && state.dirty ? ' *' : ''), 'look' + (on ? ' on' : ''), function () {
@@ -515,9 +518,9 @@ body.standalone { padding-top: 20px; } /* Vollbild vom Home-Bildschirm: Platz f√
       discs: state.discs, masterColor: K.masterById(state.masterColor)
     });
     var n = K.LAYOUT.strip;
-    // Teller rechts als 2 √ó 2, so gro√ü wie die Leiste hoch ist.
+    // Teller rechts in einer Reihe (links ‚Üí rechts wie an der Wand).
     var R = Math.floor((pvH - 12) / 4);
-    var blockW = R * 4 + 16;
+    var blockW = K.LAYOUT.discs * (2 * R + 6) + 6;
     var x0 = 10;
     var x1 = pvW - blockW - 14;
     var step = (x1 - x0) / n;
@@ -532,8 +535,8 @@ body.standalone { padding-top: 20px; } /* Vollbild vom Home-Bildschirm: Platz f√
     }
     var per = K.LAYOUT.perDisc;
     for (var d = 0; d < K.LAYOUT.discs; d++) {
-      var cx = pvW - blockW - 4 + R + 6 + (d % 2) * (2 * R + 6);
-      var cy = 6 + R + (d < 2 ? 0 : 2 * R + 0);
+      var cx = pvW - blockW - 4 + R + 6 + d * (2 * R + 6);
+      var cy = pvH / 2;
       pctx.fillStyle = '#141418';
       pctx.beginPath(); pctx.arc(cx, cy, R, 0, Math.PI * 2); pctx.fill();
       for (var k = 0; k < per; k++) {

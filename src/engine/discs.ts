@@ -1,11 +1,11 @@
-import { clamp01, frac, hash2 } from './fx';
+import { clamp01, frac } from './fx';
 import { safeDivision, strobeOn } from './safety';
 import type { RGB } from './types';
 
 /**
- * Die 4 Teller an der DJ-Wand: je ein Ring aus 12 LEDs.
- * Reihenfolge im LED-Bild nach den 300 Strip-LEDs: Teller 0 oben links, 1 oben rechts,
- * 2 unten links, 3 unten rechts; im Ring LED 0 oben (12 Uhr), dann im Uhrzeigersinn.
+ * Die 4 Teller an der DJ-Wand: je ein Ring aus 12 LEDs, in einer Reihe über dem Pult.
+ * Reihenfolge im LED-Bild nach den 300 Strip-LEDs: Teller 0 ganz links … Teller 3 ganz rechts
+ * (so sind sie auch per Daten-Kette verbunden); im Ring LED 0 oben (12 Uhr), dann im Uhrzeigersinn.
  */
 export type DiscMode =
   | 'off'
@@ -18,7 +18,8 @@ export type DiscMode =
   | 'rows'
   | 'cross'
   | 'rotate'
-  | 'sparkle'
+  | 'pingpong'
+  | 'dot'
   | 'strobe';
 
 export interface DiscSettings {
@@ -35,19 +36,18 @@ export const DISC_MODES: { id: DiscMode; name: string; hint: string; timed: bool
   { id: 'glow', name: 'Glühen', hint: 'ruhiges Dauerlicht', timed: false },
   { id: 'breathe', name: 'Atmen', hint: 'alle werden langsam hell und dunkel', timed: true },
   { id: 'pulse', name: 'Puls', hint: 'alle blitzen im Takt auf', timed: true },
-  { id: 'alternate', name: 'Wechsel', hint: 'reihum, einer nach dem anderen', timed: true },
-  { id: 'sides', name: 'Seiten', hint: 'links und rechts im Wechsel', timed: true },
-  { id: 'rows', name: 'Reihen', hint: 'obere und untere Reihe im Wechsel', timed: true },
-  { id: 'cross', name: 'Kreuz', hint: 'diagonale Paare im Wechsel', timed: true },
-  { id: 'rotate', name: 'Kreisen', hint: 'Lichtpunkt läuft im Ring', timed: true },
-  { id: 'sparkle', name: 'Funkeln', hint: 'einzelne LEDs blitzen zufällig im Takt', timed: true },
+  { id: 'alternate', name: 'Lauf', hint: 'einer nach dem anderen, von links nach rechts', timed: true },
+  { id: 'pingpong', name: 'Hin & her', hint: 'ein Teller wandert links ↔ rechts', timed: true },
+  { id: 'sides', name: 'Seiten', hint: 'linke und rechte Hälfte im Wechsel', timed: true },
+  { id: 'rows', name: 'Paare', hint: 'die äußeren und die mittleren zwei im Wechsel', timed: true },
+  { id: 'cross', name: 'Jeder 2.', hint: 'jeder zweite Teller im Wechsel', timed: true },
+  { id: 'rotate', name: 'Kreisen', hint: 'Lichtpunkt mit Schweif läuft im Ring', timed: true },
+  { id: 'dot', name: 'Punkt', hint: 'ein einzelner Punkt kreist, sonst dunkel', timed: true },
   { id: 'strobe', name: 'Blitz', hint: 'alle Teller als Strobe (max. 10 Hz)', timed: true },
 ];
 
 export const DEFAULT_DISCS: DiscSettings = { mode: 'follow', color: '#ff0000', division: 1, intensity: 0.85 };
 
-/** Kreis-Reihenfolge für „Wechsel“: oben links → oben rechts → unten rechts → unten links. */
-const RING_ORDER = [0, 1, 3, 2];
 
 export function sanitizeDiscs(input: unknown): DiscSettings {
   const d = (input && typeof input === 'object' ? input : {}) as Partial<DiscSettings>;
@@ -119,18 +119,12 @@ export function renderDiscs(
         case 'sides':
         case 'rows':
         case 'cross': {
-          // Zwei Paare im Wechsel: links/rechts, oben/unten oder diagonal.
+          // Zwei Paare im Wechsel: linke/rechte Hälfte, außen/innen oder jeder zweite.
           const sd = safeDivision(div, bpm);
           const step = Math.floor(beat / sd);
           const ph = frac(beat / sd);
-          const group = s.mode === 'sides' ? d % 2 : s.mode === 'rows' ? (d < 2 ? 0 : 1) : d === 0 || d === 3 ? 0 : 1;
+          const group = s.mode === 'sides' ? (d < discs / 2 ? 0 : 1) : s.mode === 'rows' ? (d === 0 || d === discs - 1 ? 0 : 1) : d % 2;
           a = group === ((step % 2) + 2) % 2 ? 0.15 + 0.85 * Math.pow(1 - ph, 1.5) : 0.04;
-          break;
-        }
-        case 'sparkle': {
-          const i = d * perDisc + k;
-          const t = beat / div + Math.floor(hash2(i, 5) * 4) / 4;
-          a = hash2(i, Math.floor(t)) < 0.3 ? Math.pow(1 - frac(t), 2) : 0.03;
           break;
         }
         case 'strobe':
@@ -139,13 +133,33 @@ export function renderDiscs(
         case 'alternate': {
           const step = Math.floor(beat / safeDivision(div, bpm));
           const ph = frac(beat / safeDivision(div, bpm));
-          const on = RING_ORDER[((step % discs) + discs) % discs] === d;
+          const on = ((step % discs) + discs) % discs === d;
           a = on ? 0.15 + 0.85 * Math.pow(1 - ph, 1.5) : 0.04;
           break;
         }
+        case 'pingpong': {
+          // 0 1 2 3 2 1 0 1 …: ein Teller leuchtet, die anderen sind aus.
+          const sd = safeDivision(div, bpm);
+          const step = Math.floor(beat / sd);
+          const ph = frac(beat / sd);
+          const span = Math.max(1, 2 * (discs - 1));
+          const m = ((step % span) + span) % span;
+          const at = m < discs ? m : span - m;
+          a = at === d ? 0.2 + 0.8 * Math.pow(1 - ph, 1.2) : 0;
+          break;
+        }
+        case 'dot': {
+          // Ein einzelner Punkt, weich zwischen zwei LEDs überblendet; links und rechts gespiegelt.
+          const dir = d < discs / 2 ? 1 : -1;
+          const head = frac(beat / div) * perDisc;
+          const pos = dir > 0 ? k : (perDisc - k) % perDisc;
+          const dist = Math.abs(((head - pos + perDisc * 1.5) % perDisc) - perDisc / 2);
+          a = clamp01(1 - dist);
+          break;
+        }
         case 'rotate': {
-          // Linke Teller im Uhrzeigersinn, rechte gespiegelt; Kopf mit Schweif.
-          const dir = d % 2 === 0 ? 1 : -1;
+          // Linke Hälfte im Uhrzeigersinn, rechte gespiegelt; Kopf mit Schweif.
+          const dir = d < discs / 2 ? 1 : -1;
           const head = frac(beat / div);
           const pos = frac((dir > 0 ? k : perDisc - k) / perDisc);
           const dist = frac(head - pos);

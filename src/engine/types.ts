@@ -24,7 +24,8 @@ export type EffectId =
   | 'aurora'
   | 'colorwave'
   | 'surf'
-  | 'shimmer';
+  | 'shimmer'
+  | 'blocks';
 
 export interface LayerParams {
   color: string; // '#rrggbb'

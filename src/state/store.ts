@@ -8,7 +8,7 @@ import { loadRaw, saveRaw } from './persist';
 
 export const OWN_SLOTS = 16;
 
-export type Page = 'calm' | 'party' | 'beauty' | 'own';
+export type Page = 'club' | 'calm' | 'party' | 'beauty' | 'own';
 export interface ActiveLook {
   kind: 'presets' | 'own';
   idx: number;
@@ -96,7 +96,7 @@ function load(): AppState {
   }
   const hasLayers = Array.isArray(raw.layers);
   const layers = hasLayers ? sanitizeLayers(raw.layers) : cloneLayers(PRESETS[0].layers);
-  // presetSet 2 = 32 Presets; ältere Indizes zeigen auf andere Looks und werden verworfen.
+  // presetSet 2: Indizes 0–47 wie bisher, Club-Looks wurden hinten angehängt (48–63) – bleibt gültig.
   const active =
     raw.version === 2 && raw.presetSet === 2
       ? ((raw.active as ActiveLook | null) ?? null)
@@ -111,7 +111,7 @@ function load(): AppState {
     holdFlash: false,
     holdStrobe: false,
     own,
-    page: 'calm',
+    page: 'club',
     saveMode: false,
     saveName: '',
     active,

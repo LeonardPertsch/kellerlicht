@@ -143,7 +143,7 @@ input { user-select: text; -webkit-user-select: text; }
 .look.armed { border: 1px dashed var(--red); }
 
 /* ---------- Effekte ---------- */
-.effects { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 0 4px; }
+.effects { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 4px; }
 .group-label { padding: 2px 2px 4px; white-space: nowrap; overflow: hidden; }
 .group-label:nth-of-type(n + 4) { padding-top: 5px; }
 .pad {

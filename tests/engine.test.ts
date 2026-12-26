@@ -42,6 +42,7 @@ describe('Engine', () => {
   it('alle Presets sind überwiegend rot (Rot ist der stärkste Kanal)', () => {
     const e = new LightEngine(300);
     for (const scene of builtinScenes()) {
+      if (scene.layers.length === 0) continue; // „Nur Teller“: Kette bleibt dunkel
       let r = 0;
       let gb = 0;
       for (let b = 0; b < 8; b += 0.25) {
@@ -80,9 +81,9 @@ describe('Masterfarbe und Übergang', () => {
     expect(done[0]).toBe(255);
   });
 
-  it('es gibt 48 Presets mit eindeutigen Namen', () => {
+  it('es gibt 64 Presets mit eindeutigen Namen', () => {
     const names = builtinScenes().map((s) => s.name);
-    expect(names.length).toBe(48);
-    expect(new Set(names).size).toBe(48);
+    expect(names.length).toBe(64);
+    expect(new Set(names).size).toBe(64);
   });
 });

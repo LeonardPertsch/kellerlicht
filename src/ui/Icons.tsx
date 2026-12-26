@@ -120,6 +120,15 @@ export function EffectIcon({ id }: { id: EffectId | 'flash' | 'holdstrobe' }) {
             <rect x="22" y="13" width="7" height="6" fill="currentColor" />
           </>
         );
+      case 'blocks':
+        return (
+          <>
+            <rect x="2" y="14" width="6" height="4" fill="currentColor" opacity="0.2" />
+            <rect x="9.5" y="14" width="6" height="4" fill="currentColor" />
+            <rect x="17" y="14" width="6" height="4" fill="currentColor" opacity="0.2" />
+            <rect x="24.5" y="14" width="6" height="4" fill="currentColor" opacity="0.2" />
+          </>
+        );
       case 'flash':
         return (
           <>

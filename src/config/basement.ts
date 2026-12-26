@@ -81,8 +81,8 @@ export const DJ_TABLE = {
 
 /**
  * Die 4 Teller an der DJ-Wand (obere Wand, y = ROOM.depth) über dem Pult.
- * centers: [x, h] – Abstand von der linken Wand und Höhe der Tellermitte, in der LED-Reihenfolge
- * oben links, oben rechts, unten links, unten rechts.
+ * centers: [x, h] – Abstand von der linken Wand und Höhe der Tellermitte. Die Teller hängen in einer
+ * Reihe; LED-Reihenfolge von links nach rechts, so wie die Ringe per Daten-Kette verbunden sind.
  */
 export const DISCS = {
   ledsPerDisc: 12,
@@ -91,10 +91,10 @@ export const DISCS = {
   /** Durchmesser des LED-Rings innen in der Schale – die Schale spiegelt sein Licht nach außen. */
   ringDiameter: 0.1,
   centers: [
-    [1.25, 2.0],
-    [2.79, 2.0],
-    [1.25, 1.52],
-    [2.79, 1.52],
+    [1.05, 1.78],
+    [1.73, 1.8],
+    [2.42, 1.8],
+    [3.1, 1.78],
   ] as [number, number][],
 };
 

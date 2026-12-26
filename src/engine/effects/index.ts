@@ -22,10 +22,11 @@ import { aurora } from './aurora';
 import { colorwave } from './colorwave';
 import { surf } from './surf';
 import { shimmer } from './shimmer';
+import { blocks } from './blocks';
 
 export const EFFECT_LIST: EffectDef[] = [
   solid, gradient, breathe, fire,
-  runner, chase, comet, wave, scanner, fill,
+  runner, chase, comet, wave, scanner, fill, blocks,
   beatflash, heartbeat, sparkle, segments, strobe,
   aurora, colorwave, surf, shimmer,
 ];

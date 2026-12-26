@@ -38,6 +38,9 @@ export function Looks() {
     <section className="looks">
       <div className="section-head">
         <div className="tabs">
+          <button className={page === 'club' ? 'on' : ''} onClick={() => setPage('club')}>
+            CLUB
+          </button>
           <button className={page === 'calm' ? 'on' : ''} onClick={() => setPage('calm')}>
             RUHIG
           </button>
@@ -72,7 +75,7 @@ export function Looks() {
       <div className="look-grid">
         {page !== 'own'
           ? PRESETS.slice(0, PRESETS_PER_PAGE).map((_, j) => {
-              const i = (page === 'party' ? 1 : page === 'beauty' ? 2 : 0) * PRESETS_PER_PAGE + j;
+              const i = (page === 'party' ? 1 : page === 'beauty' ? 2 : page === 'club' ? 3 : 0) * PRESETS_PER_PAGE + j;
               return (
                 <LookButton
                   key={i}
