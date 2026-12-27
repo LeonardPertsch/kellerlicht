@@ -123,7 +123,7 @@ function applyLook(scene: Scene, active: { kind: 'presets' | 'own'; idx: number 
     fadeDiscs: s.discs,
     fadeAt: performance.now(),
     // Ablauf startet beim nächsten Bild (dort ist die Beat-Clock bekannt), jeder andere Look beendet ihn.
-    cueRun: scene.cues ? { start: Number.NaN, list: scene.cues } : null,
+    cueRun: scene.track ? { start: Number.NaN, track: scene.track } : null,
   }));
 }
 

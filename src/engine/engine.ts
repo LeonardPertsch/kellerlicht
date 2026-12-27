@@ -22,7 +22,7 @@ export interface EngineInput {
   discs?: DiscSettings;
   /** Kurzer Übergang: vorheriger Look und Fortschritt 0..1 (1 = fertig). */
   fade?: { layers: readonly Layer[]; discs?: DiscSettings; t: number };
-  /** Laufender Track-Ablauf (Teller-Blitze), falls der Look einen hat. */
+  /** Laufender Track-Ablauf (Teller folgen dem Track), falls der Look einen hat. */
   cues?: CueRun | null;
 }
 

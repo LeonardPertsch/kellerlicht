@@ -104,26 +104,29 @@ describe('Ausgänge für zwei ESP32', () => {
 });
 
 describe('Track-Ablauf (Innerbloom)', () => {
-  it('blitzt einzelne Teller an den Stellen des Ablaufs, gezählt ab dem Start', async () => {
-    const { INNERBLOOM_CUES, snapStart } = await import('../src/engine/cues');
+  it('folgt den Synth-Schreien: ein Teller pro Schrei, dazwischen Ruhe, bis zum Ende', async () => {
+    const { snapStart } = await import('../src/engine/cues');
+    const { INNERBLOOM } = await import('../src/engine/tracks/innerbloom');
     const e = new LightEngine(N, 4, PER);
     const off: DiscSettings = { mode: 'off', color: '#ff0000', division: 1, intensity: 1 };
     const start = 1000;
     const lit = (beat: number) => {
-      const f = e.render({ ...base, beat, layers: [], discs: off, cues: { start, list: INNERBLOOM_CUES } });
-      return [0, 1, 2, 3].filter((d) => sum(disc(f, d)) > 0);
+      const f = e.render({ ...base, beat, layers: [], discs: off, cues: { start, track: INNERBLOOM } });
+      return [0, 1, 2, 3].filter((d) => sum(disc(f, d)) > 40);
     };
-    // Einsatz genau beim Start: linker Teller, nur einer.
+    // Erster Schrei genau beim Start: linker Teller.
     expect(lit(start + 0.01)).toEqual([0]);
-    // Vor dem Start und zwischen zwei Stellen bleibt alles dunkel.
     expect(lit(start - 1)).toEqual([]);
-    expect(lit(start + 1)).toEqual([]);
-    // Auf jeder Stelle des Ablaufs leuchtet mindestens ein Teller.
-    for (const c of INNERBLOOM_CUES) expect(lit(start + c.beat + 0.05)).toContain(c.disc);
-    // Länge: bis ins Outro (~112 Takte), alle Teller kommen vor.
-    expect(Math.max(...INNERBLOOM_CUES.map((c) => c.beat))).toBeGreaterThan(100 * 4);
-    expect(new Set(INNERBLOOM_CUES.map((c) => c.disc)).size).toBe(4);
-    // Start rastet auf den Schlag ein, wenn knapp daneben gedrückt wurde.
+    // Breakdown: Takt 182–184 (5.–7. Takt nach dem Start) ist Ruhe.
+    for (let b = 5 * 4 + 1; b < 8 * 4; b += 0.5) expect(lit(start + b)).toEqual([]);
+    // Zweiter Schrei in Takt 4 (Beat 14) – genau ein Teller.
+    expect(lit(start + 14.1).length).toBe(1);
+    // Nach jedem Wechsel leuchtet höchstens kurz der vorherige mit, sonst immer nur einer.
+    for (let b = 0; b < INNERBLOOM.env.length / 4; b += 0.25) expect(lit(start + b + 0.6).length).toBeLessThanOrEqual(2);
+    // Läuft bis ins Outro (ca. 92 Takte) und nutzt alle vier Teller.
+    expect(INNERBLOOM.env.length / 16).toBeGreaterThan(90);
+    expect(new Set(INNERBLOOM.switches.map((s) => s[1])).size).toBe(4);
+    expect(lit(start + INNERBLOOM.env.length / 4 + 1)).toEqual([]);
     expect(snapStart(41.9)).toBe(42);
     expect(snapStart(41.6)).toBe(41.6);
   });

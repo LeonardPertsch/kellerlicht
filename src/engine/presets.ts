@@ -1,6 +1,6 @@
 import { DEFAULT_DISCS, type DiscSettings } from './discs';
 import { makeLayer as L } from './layers';
-import { INNERBLOOM_CUES } from './cues';
+import { INNERBLOOM } from './tracks/innerbloom';
 
 export const PRESETS_PER_PAGE = 16;
 import type { Scene } from './types';
@@ -362,10 +362,10 @@ function looks(): Scene[] {
     // ---------- Tracks (Looks mit festem Ablauf für ein bestimmtes Lied, an der passenden Stelle drücken) ----------
     {
       // RÜFÜS DU SOL – Innerbloom: bei −3:51,7 drücken (Takt 176.3 in rekordbox). Kette atmet dunkelrot im Takt,
-      // die Teller blitzen einzeln auf den markanten Stellen.
+      // bei jedem Synth-Schrei leuchtet ein Teller auf (reihum), dazwischen Ruhe.
       name: 'Innerbloom',
       layers: [L('breathe', { color: '#ff0000', division: 4, size: 0.5, intensity: 0.25 })],
-      cues: INNERBLOOM_CUES,
+      track: INNERBLOOM,
     },
   ];
 }

@@ -41,7 +41,7 @@ export interface HostState extends LookFields {
   wall: number;
   /** Nummer des zuletzt ausgeführten Befehls. */
   ack: number;
-  /** Laufender Track-Ablauf (Teller-Blitze), damit die Vorschau auf dem iPad mitblitzt. */
+  /** Laufender Track-Ablauf, damit die Vorschau auf dem iPad mitläuft. */
   cueRun?: import('../engine/cues').CueRun | null;
 }
 
