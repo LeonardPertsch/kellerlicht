@@ -104,7 +104,7 @@ describe('Ausgänge für zwei ESP32', () => {
 });
 
 describe('Track-Ablauf (Innerbloom)', () => {
-  it('folgt den Synth-Schreien: ein Teller pro Schrei, dazwischen Ruhe, bis zum Ende', async () => {
+  it('ein Teller pro Synth-Schrei, reihum, nie zwei gleichzeitig, dazwischen Ruhe', async () => {
     const { snapStart } = await import('../src/engine/cues');
     const { INNERBLOOM } = await import('../src/engine/tracks/innerbloom');
     const e = new LightEngine(N, 4, PER);
@@ -112,21 +112,23 @@ describe('Track-Ablauf (Innerbloom)', () => {
     const start = 1000;
     const lit = (beat: number) => {
       const f = e.render({ ...base, beat, layers: [], discs: off, cues: { start, track: INNERBLOOM } });
-      return [0, 1, 2, 3].filter((d) => sum(disc(f, d)) > 40);
+      return [0, 1, 2, 3].filter((d) => sum(disc(f, d)) > 0);
     };
-    // Erster Schrei genau beim Start: linker Teller.
-    expect(lit(start + 0.01)).toEqual([0]);
+    const sc = INNERBLOOM.screams;
+    // Schreie aufsteigend, ohne Überlappung.
+    for (let k = 1; k < sc.length; k++) expect(sc[k][0]).toBeGreaterThanOrEqual(sc[k - 1][1]);
+    // Während jedes Schreis genau der Teller k % 4.
+    sc.forEach(([s0, s1], k) => {
+      for (let t = s0 + 0.01; t < s1; t += 0.25) expect(lit(start + t)).toEqual([k % 4]);
+    });
+    // Nie zwei gleichzeitig, über den ganzen Ablauf.
+    for (let t = -2; t < sc[sc.length - 1][1] + 4; t += 0.125) expect(lit(start + t).length).toBeLessThanOrEqual(1);
+    // Ruhe zwischen zwei Schreien (nach dem Ausklingen) und vor dem Start.
     expect(lit(start - 1)).toEqual([]);
-    // Breakdown: Takt 182–184 (5.–7. Takt nach dem Start) ist Ruhe.
-    for (let b = 5 * 4 + 1; b < 8 * 4; b += 0.5) expect(lit(start + b)).toEqual([]);
-    // Zweiter Schrei in Takt 4 (Beat 14) – genau ein Teller.
-    expect(lit(start + 14.1).length).toBe(1);
-    // Nach jedem Wechsel leuchtet höchstens kurz der vorherige mit, sonst immer nur einer.
-    for (let b = 0; b < INNERBLOOM.env.length / 4; b += 0.25) expect(lit(start + b + 0.6).length).toBeLessThanOrEqual(2);
-    // Läuft bis ins Outro (ca. 92 Takte) und nutzt alle vier Teller.
-    expect(INNERBLOOM.env.length / 16).toBeGreaterThan(90);
-    expect(new Set(INNERBLOOM.switches.map((s) => s[1])).size).toBe(4);
-    expect(lit(start + INNERBLOOM.env.length / 4 + 1)).toEqual([]);
+    expect(lit(start + 11)).toEqual([]);
+    expect(lit(start + 25)).toEqual([]);
+    expect(lit(start + 200)).toEqual([]); // erste Drop-Hälfte
+    expect(lit(start + sc[sc.length - 1][1] + 1)).toEqual([]);
     expect(snapStart(41.9)).toBe(42);
     expect(snapStart(41.6)).toBe(41.6);
   });

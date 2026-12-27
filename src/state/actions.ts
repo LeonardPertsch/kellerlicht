@@ -120,7 +120,8 @@ function applyLook(scene: Scene, active: { kind: 'presets' | 'own'; idx: number 
     active,
     dirty: false,
     fadeFrom: s.layers,
-    fadeDiscs: s.discs,
+    // Track-Looks: alte Teller nicht überblenden, damit nie zwei auf einmal leuchten.
+    fadeDiscs: scene.track ? { ...s.discs, mode: 'off' } : s.discs,
     fadeAt: performance.now(),
     // Ablauf startet beim nächsten Bild (dort ist die Beat-Clock bekannt), jeder andere Look beendet ihn.
     cueRun: scene.track ? { start: Number.NaN, track: scene.track } : null,
