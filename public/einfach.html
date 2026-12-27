@@ -176,9 +176,9 @@ body.standalone { padding-top: 20px; } /* Vollbild vom Home-Bildschirm: Platz f√
   var catalog = null;
   var since = 0;
   var page = 0; // Index in PAGES
-  var PAGES = ['CLUB', 'RUHIG', 'PARTY', 'BEAUTY', 'EIGENE'];
+  var PAGES = ['CLUB', 'RUHIG', 'PARTY', 'BEAUTY', 'TRACKS', 'EIGENE'];
   // Welcher 16er-Block der Preset-Liste zu welchem Reiter geh√∂rt (Club liegt hinten in der Liste); -1 = eigene.
-  var BLOCK = [3, 0, 1, 2, -1];
+  var BLOCK = [3, 0, 1, 2, 4, -1];
   var built = false;
   var lastLooksKey = '';
 
@@ -515,7 +515,7 @@ body.standalone { padding-top: 20px; } /* Vollbild vom Home-Bildschirm: Platz f√
     var f = engine.render({
       beat: b, bpm: state.bpm, time: Date.now(), layers: state.layers || [], master: state.master,
       blackout: !!state.blackout, holdFlash: !!state.holdFlash, holdStrobe: !!state.holdStrobe,
-      discs: state.discs, masterColor: K.masterById(state.masterColor)
+      discs: state.discs, masterColor: K.masterById(state.masterColor), cues: state.cueRun || null
     });
     var n = K.LAYOUT.strip;
     // Teller rechts in einer Reihe (links ‚Üí rechts wie an der Wand).

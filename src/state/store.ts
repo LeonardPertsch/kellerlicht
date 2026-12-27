@@ -1,3 +1,4 @@
+import type { CueRun } from '../engine/cues';
 import { useSyncExternalStore } from 'react';
 import { cloneLayers, sanitizeLayers } from '../engine/layers';
 import { PRESETS } from '../engine/presets';
@@ -8,7 +9,7 @@ import { loadRaw, saveRaw } from './persist';
 
 export const OWN_SLOTS = 16;
 
-export type Page = 'club' | 'calm' | 'party' | 'beauty' | 'own';
+export type Page = 'club' | 'calm' | 'party' | 'beauty' | 'tracks' | 'own';
 export interface ActiveLook {
   kind: 'presets' | 'own';
   idx: number;
@@ -39,6 +40,8 @@ export interface AppState {
   fadeAt: number;
   /** Die 4 Teller an der DJ-Wand. */
   discs: DiscSettings;
+  /** Laufender Track-Ablauf (nur für Looks mit Ablauf, wird nicht gespeichert). */
+  cueRun: CueRun | null;
   /** Zugeordnete WLED-Geräte (ESP32) je Ausgang. */
   devices: { strip: Device | null; discs: Device | null };
   /** An die Geräte senden (an/aus). */
@@ -121,6 +124,7 @@ function load(): AppState {
     masterColor: typeof raw.masterColor === 'string' ? raw.masterColor : 'red',
     fadeFrom: null,
     fadeDiscs: null,
+    cueRun: null,
     fadeAt: 0,
     discs: raw.discs ? sanitizeDiscs(raw.discs) : { ...DEFAULT_DISCS },
     devices: readDevices(raw.devices),

@@ -54,11 +54,13 @@ export class RemoteHost {
     this.running = true;
     const gen = ++this.gen;
     let last: Partial<LookFields> = {};
+    let lastCue: unknown = null;
     this.unsub.push(
       store.subscribe(() => {
         const s = store.get();
-        if (LOOK_KEYS.some((k) => s[k] !== last[k])) {
+        if (LOOK_KEYS.some((k) => s[k] !== last[k]) || s.cueRun !== lastCue) {
           last = Object.fromEntries(LOOK_KEYS.map((k) => [k, s[k]]));
+          lastCue = s.cueRun;
           this.schedulePush();
         }
       }),
@@ -98,7 +100,8 @@ export class RemoteHost {
   private snapshot(): HostState {
     const s = store.get();
     const look = Object.fromEntries(LOOK_KEYS.map((k) => [k, s[k]])) as unknown as LookFields;
-    return { ...look, bpm: clock.bpm, beat: clock.beatAt(), wall: Date.now(), ack: this.ack, catalog: CATALOG };
+    const cueRun = s.cueRun && !Number.isNaN(s.cueRun.start) ? s.cueRun : null;
+    return { ...look, bpm: clock.bpm, beat: clock.beatAt(), wall: Date.now(), ack: this.ack, catalog: CATALOG, cueRun };
   }
 
   private pushing = false;

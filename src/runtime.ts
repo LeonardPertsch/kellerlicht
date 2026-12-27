@@ -1,3 +1,4 @@
+import { snapStart } from './engine/cues';
 import { DISCS, STRIP } from './config/basement';
 import { BeatClock } from './engine/clock';
 import { LightEngine } from './engine/engine';
@@ -60,7 +61,11 @@ function loop() {
     return;
   }
   lastFrame = ms;
-  const s = store.get();
+  let s = store.get();
+  if (s.cueRun && Number.isNaN(s.cueRun.start)) {
+    store.set({ cueRun: { ...s.cueRun, start: snapStart(clock.beatAt(ms)) } });
+    s = store.get();
+  }
   const frame = engine.render({
     beat: clock.beatAt(ms),
     bpm: clock.bpm,
@@ -73,6 +78,7 @@ function loop() {
     masterColor: masterById(s.masterColor),
     discs: s.discs,
     fade: s.fadeFrom ? { layers: s.fadeFrom, discs: s.fadeDiscs ?? undefined, t: (ms - s.fadeAt) / FADE_MS } : undefined,
+    cues: s.cueRun,
   });
   if (view) {
     view.update(frame);

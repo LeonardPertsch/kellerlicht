@@ -50,6 +50,9 @@ export function Looks() {
           <button className={page === 'beauty' ? 'on' : ''} onClick={() => setPage('beauty')}>
             BEAUTY
           </button>
+          <button className={page === 'tracks' ? 'on' : ''} onClick={() => setPage('tracks')}>
+            TRACKS
+          </button>
           <button className={page === 'own' ? 'on' : ''} onClick={() => setPage('own')}>
             EIGENE
           </button>
@@ -66,7 +69,9 @@ export function Looks() {
             <span className="hint">→ Platz antippen</span>
           </>
         ) : (
-          <span className="hint">{page === 'own' ? 'deine gespeicherten Looks' : 'Presets · laden durch Antippen'}</span>
+          <span className="hint">
+            {page === 'own' ? 'deine gespeicherten Looks' : page === 'tracks' ? 'an der passenden Stelle im Lied drücken' : 'Presets · laden durch Antippen'}
+          </span>
         )}
         <button className={`btn head-btn ${saveMode ? 'on' : ''}`} onClick={toggleSaveMode}>
           {saveMode ? 'ABBRECHEN' : 'SPEICHERN'}
@@ -75,7 +80,9 @@ export function Looks() {
       <div className="look-grid">
         {page !== 'own'
           ? PRESETS.slice(0, PRESETS_PER_PAGE).map((_, j) => {
-              const i = (page === 'party' ? 1 : page === 'beauty' ? 2 : page === 'club' ? 3 : 0) * PRESETS_PER_PAGE + j;
+              const block = { calm: 0, party: 1, beauty: 2, club: 3, tracks: 4 }[page];
+              const i = block * PRESETS_PER_PAGE + j;
+              if (!PRESETS[i]) return null;
               return (
                 <LookButton
                   key={i}

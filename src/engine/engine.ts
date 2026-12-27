@@ -2,6 +2,7 @@ import { EFFECTS } from './effects';
 import { clamp01, hexToRgb } from './fx';
 import { applyMaster, MASTER_COLORS, type MasterColor } from './masterColor';
 import { DEFAULT_DISCS, renderDiscs, type DiscSettings } from './discs';
+import { renderCues, type CueRun } from './cues';
 import type { LedFrameInfo, LedSink } from './output';
 import { strobeOn } from './safety';
 import type { Layer, LayerBuffer, RenderCtx, Resolved, RGB } from './types';
@@ -21,6 +22,8 @@ export interface EngineInput {
   discs?: DiscSettings;
   /** Kurzer Übergang: vorheriger Look und Fortschritt 0..1 (1 = fertig). */
   fade?: { layers: readonly Layer[]; discs?: DiscSettings; t: number };
+  /** Laufender Track-Ablauf (Teller-Blitze), falls der Look einen hat. */
+  cues?: CueRun | null;
 }
 
 /**
@@ -141,6 +144,9 @@ export class LightEngine {
     if (fade) {
       const t = fade.t * fade.t * (3 - 2 * fade.t);
       for (let i = 0; i < acc.length; i++) acc[i] = this.prev[i] + (acc[i] - this.prev[i]) * t;
+    }
+    if (inp.cues && this.discs > 0) {
+      renderCues(acc, this.count, this.discs, this.perDisc, inp.cues, inp.beat, this.color(inp.discs?.color ?? DEFAULT_DISCS.color));
     }
     if (inp.holdStrobe && strobeOn(inp.beat, inp.bpm, 0.25)) acc.fill(1);
     if (inp.holdFlash) acc.fill(1);

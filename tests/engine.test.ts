@@ -81,9 +81,9 @@ describe('Masterfarbe und Übergang', () => {
     expect(done[0]).toBe(255);
   });
 
-  it('es gibt 64 Presets mit eindeutigen Namen', () => {
+  it('es gibt 65 Presets mit eindeutigen Namen', () => {
     const names = builtinScenes().map((s) => s.name);
-    expect(names.length).toBe(64);
-    expect(new Set(names).size).toBe(64);
+    expect(names.length).toBe(65);
+    expect(new Set(names).size).toBe(65);
   });
 });

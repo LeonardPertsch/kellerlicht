@@ -1,5 +1,6 @@
 import { DEFAULT_DISCS, type DiscSettings } from './discs';
 import { makeLayer as L } from './layers';
+import { INNERBLOOM_CUES } from './cues';
 
 export const PRESETS_PER_PAGE = 16;
 import type { Scene } from './types';
@@ -11,6 +12,7 @@ import type { Scene } from './types';
  * 64 fertige Looks, gestaltet in Rot (die Masterfarbe dreht sie in jede andere Farbe).
  * Je 16: ruhig, Party, Beauty (weiche Wellen mit Akzentfarben), Club (minimalistisch).
  * Club steht in der App vorne, liegt aber hinten in der Liste, damit gespeicherte Indizes gültig bleiben.
+ * Danach (ab 64) die Track-Looks mit festem Ablauf.
  * Presets bleiben immer unverändert: laden, anpassen und unter „Eigene“ speichern.
  */
 function looks(): Scene[] {
@@ -357,6 +359,14 @@ function looks(): Scene[] {
     { name: 'Schatten', layers: [L('solid', { color: '#ff0000', intensity: 0.1 })] },
     { name: 'Wechsel', layers: [L('blocks', { color: '#ff0000', division: 2, size: 0 })] },
     { name: 'Doppelkick', layers: [L('beatflash', { color: '#ff0000', division: 0.5, size: 0.1, intensity: 0.8 })] },
+    // ---------- Tracks (Looks mit festem Ablauf für ein bestimmtes Lied, an der passenden Stelle drücken) ----------
+    {
+      // RÜFÜS DU SOL – Innerbloom: bei −3:51,7 drücken (Takt 176.3 in rekordbox). Kette atmet dunkelrot im Takt,
+      // die Teller blitzen einzeln auf den markanten Stellen.
+      name: 'Innerbloom',
+      layers: [L('breathe', { color: '#ff0000', division: 4, size: 0.5, intensity: 0.25 })],
+      cues: INNERBLOOM_CUES,
+    },
   ];
 }
 
@@ -365,6 +375,7 @@ const PAGE_DISCS: Partial<DiscSettings>[] = [
   { mode: 'follow' },
   { mode: 'alternate', division: 1 },
   { mode: 'follow' },
+  { mode: 'off' },
   { mode: 'off' },
 ];
 

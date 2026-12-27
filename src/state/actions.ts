@@ -70,6 +70,7 @@ export function removeLayer(id: string) {
 
 export function clearAll() {
   setLayers([], null);
+  store.set({ cueRun: null });
 }
 
 export const setMaster = (master: number) => store.set({ master });
@@ -121,6 +122,8 @@ function applyLook(scene: Scene, active: { kind: 'presets' | 'own'; idx: number 
     fadeFrom: s.layers,
     fadeDiscs: s.discs,
     fadeAt: performance.now(),
+    // Ablauf startet beim nächsten Bild (dort ist die Beat-Clock bekannt), jeder andere Look beendet ihn.
+    cueRun: scene.cues ? { start: Number.NaN, list: scene.cues } : null,
   }));
 }
 

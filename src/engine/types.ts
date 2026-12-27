@@ -87,4 +87,6 @@ export interface Scene {
   layers: Layer[];
   /** Einstellungen der 4 Teller (fehlt = Teller bleiben, wie sie sind). */
   discs?: import('./discs').DiscSettings;
+  /** Ablauf für einen bestimmten Track: Teller-Blitze ab dem Drücken (siehe cues.ts). */
+  cues?: readonly import('./cues').Cue[];
 }

@@ -102,3 +102,29 @@ describe('Ausgänge für zwei ESP32', () => {
     expect(Array.from(slice(f, discs).slice(0, 3))).toEqual([255, 0, 0]);
   });
 });
+
+describe('Track-Ablauf (Innerbloom)', () => {
+  it('blitzt einzelne Teller an den Stellen des Ablaufs, gezählt ab dem Start', async () => {
+    const { INNERBLOOM_CUES, snapStart } = await import('../src/engine/cues');
+    const e = new LightEngine(N, 4, PER);
+    const off: DiscSettings = { mode: 'off', color: '#ff0000', division: 1, intensity: 1 };
+    const start = 1000;
+    const lit = (beat: number) => {
+      const f = e.render({ ...base, beat, layers: [], discs: off, cues: { start, list: INNERBLOOM_CUES } });
+      return [0, 1, 2, 3].filter((d) => sum(disc(f, d)) > 0);
+    };
+    // Einsatz genau beim Start: linker Teller, nur einer.
+    expect(lit(start + 0.01)).toEqual([0]);
+    // Vor dem Start und zwischen zwei Stellen bleibt alles dunkel.
+    expect(lit(start - 1)).toEqual([]);
+    expect(lit(start + 1)).toEqual([]);
+    // Auf jeder Stelle des Ablaufs leuchtet mindestens ein Teller.
+    for (const c of INNERBLOOM_CUES) expect(lit(start + c.beat + 0.05)).toContain(c.disc);
+    // Länge: bis ins Outro (~112 Takte), alle Teller kommen vor.
+    expect(Math.max(...INNERBLOOM_CUES.map((c) => c.beat))).toBeGreaterThan(100 * 4);
+    expect(new Set(INNERBLOOM_CUES.map((c) => c.disc)).size).toBe(4);
+    // Start rastet auf den Schlag ein, wenn knapp daneben gedrückt wurde.
+    expect(snapStart(41.9)).toBe(42);
+    expect(snapStart(41.6)).toBe(41.6);
+  });
+});
