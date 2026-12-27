@@ -5,7 +5,7 @@ import { PRESETS, PRESETS_PER_PAGE } from '../engine/presets';
 import type { EffectId } from '../engine/types';
 import { clock } from '../runtime';
 import { DIVISIONS } from '../engine/layers';
-import { clearAll, loadOwn, loadPreset, removeLayer, setDiscs, setMasterColor, togglePad, updateParams } from '../state/actions';
+import { clearAll, flashDisc, loadOwn, loadPreset, removeLayer, setDiscs, setMasterColor, togglePad, updateParams } from '../state/actions';
 import { SWATCHES } from '../ui/colors';
 import { store } from '../state/store';
 import { apiUrl, callApi, LOOK_KEYS, sleep, type Catalog, type HostState, type LookFields, type RemoteCmd } from './protocol';
@@ -54,13 +54,13 @@ export class RemoteHost {
     this.running = true;
     const gen = ++this.gen;
     let last: Partial<LookFields> = {};
-    let lastCue: unknown = null;
+    let lastFlash: unknown = null;
     this.unsub.push(
       store.subscribe(() => {
         const s = store.get();
-        if (LOOK_KEYS.some((k) => s[k] !== last[k]) || s.cueRun !== lastCue) {
+        if (LOOK_KEYS.some((k) => s[k] !== last[k]) || s.discFlash !== lastFlash) {
           last = Object.fromEntries(LOOK_KEYS.map((k) => [k, s[k]]));
-          lastCue = s.cueRun;
+          lastFlash = s.discFlash;
           this.schedulePush();
         }
       }),
@@ -100,8 +100,8 @@ export class RemoteHost {
   private snapshot(): HostState {
     const s = store.get();
     const look = Object.fromEntries(LOOK_KEYS.map((k) => [k, s[k]])) as unknown as LookFields;
-    const cueRun = s.cueRun && !Number.isNaN(s.cueRun.start) ? s.cueRun : null;
-    return { ...look, bpm: clock.bpm, beat: clock.beatAt(), wall: Date.now(), ack: this.ack, catalog: CATALOG, cueRun };
+    const discFlash = s.discFlash && !Number.isNaN(s.discFlash.start) ? s.discFlash : null;
+    return { ...look, bpm: clock.bpm, beat: clock.beatAt(), wall: Date.now(), ack: this.ack, catalog: CATALOG, discFlash };
   }
 
   private pushing = false;
@@ -145,6 +145,7 @@ export class RemoteHost {
     else if (cmd.t === 'pad') {
       if (cmd.effect in EFFECTS) togglePad(cmd.effect as EffectId);
     } else if (cmd.t === 'clear') clearAll();
+    else if (cmd.t === 'discflash') flashDisc();
     else if (cmd.t === 'disc') {
       if (DISC_MODES.some((m) => m.id === cmd.mode)) setDiscs({ mode: cmd.mode as DiscMode });
     } else if (cmd.t === 'color') {

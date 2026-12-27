@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BPM_MAX, BPM_MIN } from '../engine/clock';
 import { clock } from '../runtime';
-import { setMaster, toggleBlackout } from '../state/actions';
+import { flashDisc, setMaster, toggleBlackout } from '../state/actions';
 import { useStore } from '../state/store';
 import { RepeatButton, Slider } from './controls';
 import { DevicesDialog, DeviceStatus } from './Devices';
@@ -101,6 +101,18 @@ export function TopBar() {
   const [remote, setRemote] = useState(false);
   const [tapFlash, setTapFlash] = useState(false);
 
+  // Taste T = Teller-Flash (nicht beim Tippen in ein Feld oder bei offenem Ziffernblock).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (pad || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) return;
+      if (e.key === 't' || e.key === 'T') flashDisc();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [pad]);
+
   return (
     <header className="topbar">
       <RepeatButton className="btn square" onStep={() => clock.nudge(-1)} title="BPM −1">
@@ -150,6 +162,10 @@ export function TopBar() {
           </button>
         </>
       )}
+
+      <button className="btn disc-flash" onPointerDown={flashDisc} title="Nächster Teller blitzt auf und blendet über einen Takt aus (Taste T)">
+        TELLER-FLASH
+      </button>
 
       <button className={`blackout ${blackout ? 'on' : ''}`} onClick={toggleBlackout}>
         BLACKOUT

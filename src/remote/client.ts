@@ -38,6 +38,8 @@ export class RemoteClient {
     store.subscribe(() => {
       if (this.applying) return;
       const s = store.get();
+      // Teller-Flash hier gedrückt (Zeitpunkt noch offen): an den Laptop weitergeben.
+      if (s.discFlash && Number.isNaN(s.discFlash.start)) this.send({ t: 'discflash' });
       const changed = LOOK_KEYS.filter((k) => s[k] !== this.lastLook[k]);
       if (!changed.length) return;
       const patch = Object.fromEntries(changed.map((k) => [k, s[k]])) as Partial<LookFields>;
@@ -139,7 +141,11 @@ export class RemoteClient {
       store.set((s) => {
         const layers = patch.layers ?? s.layers;
         const keepSel = s.selectedId === 'discs' || layers.some((l) => l.id === s.selectedId);
-        return { ...patch, selectedId: keepSel ? s.selectedId : (layers[layers.length - 1]?.id ?? null) };
+        return {
+          ...patch,
+          selectedId: keepSel ? s.selectedId : (layers[layers.length - 1]?.id ?? null),
+          discFlash: st.discFlash ?? s.discFlash,
+        };
       });
       const beatNow = st.beat + ((Date.now() - st.wall) * st.bpm) / 60000;
       clock.align(st.bpm, beatNow);

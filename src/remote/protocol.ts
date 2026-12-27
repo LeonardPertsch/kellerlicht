@@ -41,8 +41,8 @@ export interface HostState extends LookFields {
   wall: number;
   /** Nummer des zuletzt ausgeführten Befehls. */
   ack: number;
-  /** Laufender Track-Ablauf, damit die Vorschau auf dem iPad mitläuft. */
-  cueRun?: import('../engine/cues').CueRun | null;
+  /** Laufender Teller-Flash, damit die Vorschau auf dem iPad mitblitzt. */
+  discFlash?: import('../engine/discflash').DiscFlash | null;
 }
 
 export type RemoteCmd =
@@ -54,6 +54,7 @@ export type RemoteCmd =
   | { t: 'own'; idx: number }
   | { t: 'pad'; effect: string }
   | { t: 'clear' }
+  | { t: 'discflash' }
   | { t: 'disc'; mode: string }
   | { t: 'color'; id: string }
   | { t: 'set'; key: 'blackout' | 'master' | 'holdFlash' | 'holdStrobe'; value: boolean | number }

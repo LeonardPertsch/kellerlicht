@@ -70,7 +70,11 @@ export function removeLayer(id: string) {
 
 export function clearAll() {
   setLayers([], null);
-  store.set({ cueRun: null });
+}
+
+/** Teller-Flash: nächster Teller (links → rechts) blitzt auf; der Zeitpunkt wird im nächsten Bild gesetzt. */
+export function flashDisc() {
+  store.set((s) => ({ discFlash: { disc: s.discFlash ? (s.discFlash.disc + 1) % 4 : 0, start: Number.NaN } }));
 }
 
 export const setMaster = (master: number) => store.set({ master });
@@ -120,11 +124,8 @@ function applyLook(scene: Scene, active: { kind: 'presets' | 'own'; idx: number 
     active,
     dirty: false,
     fadeFrom: s.layers,
-    // Track-Looks: alte Teller nicht überblenden, damit nie zwei auf einmal leuchten.
-    fadeDiscs: scene.track ? { ...s.discs, mode: 'off' } : s.discs,
+    fadeDiscs: s.discs,
     fadeAt: performance.now(),
-    // Ablauf startet beim nächsten Bild (dort ist die Beat-Clock bekannt), jeder andere Look beendet ihn.
-    cueRun: scene.track ? { start: Number.NaN, track: scene.track } : null,
   }));
 }
 

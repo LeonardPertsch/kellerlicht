@@ -68,6 +68,8 @@ button:active { background: #2a2a30; }
 .preview { height: 72px; background: #050506; border: 1px solid #2a2a2f; margin-top: 6px; }
 .preview canvas { display: block; width: 100%; height: 100%; }
 .hold.on { background: #fff; color: #000; }
+.discflash { padding: 0 16px; }
+.discflash.on { background: #e8261c; color: #000; }
 h2 { font-size: 10px; letter-spacing: 3px; color: #7c7c85; margin: 14px 0 4px; font-weight: bold; }
 .tabs button { height: 44px; padding: 0 14px; color: #7c7c85; }
 .tabs button.on { background: #e8e8ea; color: #000; }
@@ -131,6 +133,7 @@ body.standalone { padding-top: 20px; } /* Vollbild vom Home-Bildschirm: Platz f√
     <div class="master flex1"><span>MASTER</span><input id="master" type="range" min="0" max="100" value="100"></div>
     <button id="flash" class="hold">FLASH</button>
     <button id="strobe" class="hold">STROBE</button>
+    <button id="discflash" class="discflash">TELLER</button>
   </div>
 
   <div class="preview" id="previewBox"><canvas id="pv"></canvas></div>
@@ -176,9 +179,9 @@ body.standalone { padding-top: 20px; } /* Vollbild vom Home-Bildschirm: Platz f√
   var catalog = null;
   var since = 0;
   var page = 0; // Index in PAGES
-  var PAGES = ['CLUB', 'RUHIG', 'PARTY', 'BEAUTY', 'TRACKS', 'EIGENE'];
+  var PAGES = ['CLUB', 'RUHIG', 'PARTY', 'BEAUTY', 'EIGENE'];
   // Welcher 16er-Block der Preset-Liste zu welchem Reiter geh√∂rt (Club liegt hinten in der Liste); -1 = eigene.
-  var BLOCK = [3, 0, 1, 2, 4, -1];
+  var BLOCK = [3, 0, 1, 2, -1];
   var built = false;
   var lastLooksKey = '';
 
@@ -219,6 +222,12 @@ body.standalone { padding-top: 20px; } /* Vollbild vom Home-Bildschirm: Platz f√
   function applyLocal(cmd) {
     if (!state) return;
     var i, k;
+    if (cmd.t === 'discflash') {
+      // Vorschau blitzt sofort mit: n√§chster Teller, ab jetzt (so rechnet auch der Laptop).
+      var b = beatNow();
+      if (b !== null) state.discFlash = { disc: state.discFlash ? (state.discFlash.disc + 1) % 4 : 0, start: b };
+      return;
+    }
     if (cmd.t === 'layer') {
       for (i = 0; i < state.layers.length; i++) {
         if (state.layers[i].id !== cmd.id) continue;
@@ -515,7 +524,7 @@ body.standalone { padding-top: 20px; } /* Vollbild vom Home-Bildschirm: Platz f√
     var f = engine.render({
       beat: b, bpm: state.bpm, time: Date.now(), layers: state.layers || [], master: state.master,
       blackout: !!state.blackout, holdFlash: !!state.holdFlash, holdStrobe: !!state.holdStrobe,
-      discs: state.discs, masterColor: K.masterById(state.masterColor), cues: state.cueRun || null
+      discs: state.discs, masterColor: K.masterById(state.masterColor), discFlash: state.discFlash || null
     });
     var n = K.LAYOUT.strip;
     // Teller rechts in einer Reihe (links ‚Üí rechts wie an der Wand).
@@ -770,6 +779,19 @@ body.standalone { padding-top: 20px; } /* Vollbild vom Home-Bildschirm: Platz f√
   $('tap').addEventListener('touchstart', tap, false);
   $('tap').addEventListener('mousedown', tap, false);
 
+  // Teller-Flash: schon beim Aufsetzen des Fingers ausl√∂sen (z√§hlt jeder Druck).
+  (function (el) {
+    var touchedAt = 0;
+    function fire(e) {
+      if (e.type === 'mousedown' && Date.now() - touchedAt < 800) return;
+      if (e.type === 'touchstart') { touchedAt = Date.now(); e.preventDefault(); }
+      send({ t: 'discflash' });
+      el.className = 'discflash on';
+      setTimeout(function () { el.className = 'discflash'; }, 120);
+    }
+    el.addEventListener('touchstart', fire, false);
+    el.addEventListener('mousedown', fire, false);
+  })($('discflash'));
   onHold($('flash'), function () { send({ t: 'set', key: 'holdFlash', value: true }); }, function () { send({ t: 'set', key: 'holdFlash', value: false }); });
   onHold($('strobe'), function () { send({ t: 'set', key: 'holdStrobe', value: true }); }, function () { send({ t: 'set', key: 'holdStrobe', value: false }); });
 

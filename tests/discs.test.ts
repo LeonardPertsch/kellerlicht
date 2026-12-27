@@ -103,33 +103,17 @@ describe('Ausgänge für zwei ESP32', () => {
   });
 });
 
-describe('Track-Ablauf (Innerbloom)', () => {
-  it('ein Teller pro Synth-Schrei, reihum, nie zwei gleichzeitig, dazwischen Ruhe', async () => {
-    const { snapStart } = await import('../src/engine/cues');
-    const { INNERBLOOM } = await import('../src/engine/tracks/innerbloom');
+describe('Teller-Flash', () => {
+  it('blitzt den gewählten Teller auf und blendet in einem Takt aus, nur dieser eine', () => {
     const e = new LightEngine(N, 4, PER);
     const off: DiscSettings = { mode: 'off', color: '#ff0000', division: 1, intensity: 1 };
-    const start = 1000;
-    const lit = (beat: number) => {
-      const f = e.render({ ...base, beat, layers: [], discs: off, cues: { start, track: INNERBLOOM } });
-      return [0, 1, 2, 3].filter((d) => sum(disc(f, d)) > 0);
-    };
-    const sc = INNERBLOOM.screams;
-    // Schreie aufsteigend, ohne Überlappung.
-    for (let k = 1; k < sc.length; k++) expect(sc[k][0]).toBeGreaterThanOrEqual(sc[k - 1][1]);
-    // Während jedes Schreis genau der Teller k % 4.
-    sc.forEach(([s0, s1], k) => {
-      for (let t = s0 + 0.01; t < s1; t += 0.25) expect(lit(start + t)).toEqual([k % 4]);
-    });
-    // Nie zwei gleichzeitig, über den ganzen Ablauf.
-    for (let t = -2; t < sc[sc.length - 1][1] + 4; t += 0.125) expect(lit(start + t).length).toBeLessThanOrEqual(1);
-    // Ruhe zwischen zwei Schreien (nach dem Ausklingen) und vor dem Start.
-    expect(lit(start - 1)).toEqual([]);
-    expect(lit(start + 11)).toEqual([]);
-    expect(lit(start + 25)).toEqual([]);
-    expect(lit(start + 200)).toEqual([]); // erste Drop-Hälfte
-    expect(lit(start + sc[sc.length - 1][1] + 1)).toEqual([]);
-    expect(snapStart(41.9)).toBe(42);
-    expect(snapStart(41.6)).toBe(41.6);
+    const at = (beat: number, disc: number) => e.render({ ...base, beat, layers: [], discs: off, discFlash: { disc, start: 100 } });
+    const levels = (f: Uint8Array) => [0, 1, 2, 3].map((d) => sum(disc(f, d)));
+    expect(levels(at(100.05, 2))).toEqual([0, 0, 255 * PER, 0]);
+    const mid = levels(at(102, 2));
+    expect(mid[2]).toBeGreaterThan(0);
+    expect(mid[2]).toBeLessThan(255 * PER / 2);
+    expect(levels(at(104.01, 2))).toEqual([0, 0, 0, 0]);
+    expect(levels(at(99.9, 2))).toEqual([0, 0, 0, 0]);
   });
 });

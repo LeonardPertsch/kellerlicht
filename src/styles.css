@@ -264,6 +264,8 @@ input { user-select: text; -webkit-user-select: text; }
 
 /* ---------- Geräte (WLED) ---------- */
 .devices-btn { height: 56px; gap: 8px; flex-direction: row; }
+.disc-flash { height: 56px; padding: 0 14px; }
+.disc-flash:active { background: var(--red); color: #000; }
 .dev-dot { width: 10px; height: 10px; border-radius: 50% !important; background: #3a3a42; display: inline-block; }
 .dev-dot.idle { background: #ffb347; }
 .dev-dot.live { background: #3ddc84; box-shadow: 0 0 8px #3ddc84; }
