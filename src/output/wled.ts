@@ -74,9 +74,14 @@ export class WledOutput implements LedSink {
     if (info.time - this.last < 1000 / this.maxFps - 1) return;
     this.last = info.time;
     const devices = this.getDevices();
+    const used = new Set<string>();
     for (const out of OUTPUTS) {
       const dev = devices[out.id];
       if (!dev) continue;
+      // Ein ESP kann nur eine Rolle haben: zwei Bilder an dieselbe Adresse überschreiben sich gegenseitig
+      // (die Teller lägen über den ersten 48 LEDs der Kette). Die Kette hat Vorrang.
+      if (used.has(dev.host)) continue;
+      used.add(dev.host);
       const part = slice(frame, out);
       let buf = this.bufs.get(out.id);
       if (!buf || buf.length !== part.length) this.bufs.set(out.id, (buf = new Uint8Array(part.length)));

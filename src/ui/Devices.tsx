@@ -36,8 +36,25 @@ export function DeviceStatus() {
 
 function RoleCard({ role }: { role: Role }) {
   const dev = useStore((s) => s.devices[role]);
+  const otherDev = useStore((s) => s.devices[role === 'strip' ? 'discs' : 'strip']);
   const stats = useStats(role);
   const [msg, setMsg] = useState('');
+  /** LED-Zahl, die auf dem ESP eingestellt ist (null = unbekannt/nicht erreichbar). */
+  const [espLeds, setEspLeds] = useState<number | null>(null);
+  const host = dev?.host;
+  useEffect(() => {
+    const b = bridge();
+    setEspLeds(null);
+    if (!b || !host) return;
+    let alive = true;
+    b.info(host)
+      .then((i) => alive && !i.error && setEspLeds(i.ledCount ?? null))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [host, msg]);
+  const sameHost = !!dev && otherDev?.host === dev.host;
   const out = OUTPUTS.find((o) => o.id === role)!;
   const text = ROLE_TEXT[role];
   const step = (d: number) => dev && setDevice(role, { ...dev, maxMa: Math.min(20000, Math.max(250, dev.maxMa + d)) });
@@ -79,6 +96,21 @@ function RoleCard({ role }: { role: Role }) {
               <small>sendet nicht</small>
             )}
           </div>
+          {sameHost && (
+            <p className="role-warn">
+              Derselbe ESP ist auch als {role === 'strip' ? 'Teller' : 'Kette'} eingetragen – ein ESP kann nur eins.
+              {role === 'discs' ? ' Die Kette hat Vorrang, die Teller werden nicht gesendet.' : ''} Bei einer Rolle TRENNEN.
+            </p>
+          )}
+          {!sameHost && espLeds !== null && espLeds !== out.count && (
+            <p className="role-warn">
+              Auf dem ESP sind {espLeds} LEDs eingestellt, hier {out.count} – nur {Math.min(espLeds, out.count)} leuchten.
+              AUF ESP SPEICHERN stellt {out.count} ein.
+            </p>
+          )}
+          {stats?.limited && (
+            <p className="role-warn">Stromlimit bremst: an dein Netzteil anpassen (5 V · 4 A → 4000 mA).</p>
+          )}
           <div className="ma">
             <span className="ma-label">STROM MAX.</span>
             <RepeatButton className="btn square" onStep={() => step(-250)}>
@@ -144,6 +176,9 @@ export function DevicesDialog({ onClose }: { onClose(): void }) {
 
   const assign = (role: Role, info: WledInfo) => {
     const prev = store.get().devices[role];
+    // Ein ESP = eine Rolle: war er schon die andere, wird er dort entfernt.
+    const other: Role = role === 'strip' ? 'discs' : 'strip';
+    if (store.get().devices[other]?.host === info.host) setDevice(other, null);
     setDevice(role, {
       host: info.host,
       name: info.name,

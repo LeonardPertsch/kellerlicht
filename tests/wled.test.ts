@@ -120,3 +120,14 @@ describe('Fernbedienung', () => {
     expect(apiUrl('https://example.org/kellerlicht')).toBe('https://example.org/api/kellerlicht.php');
   });
 });
+
+describe('WledOutput: ein ESP, eine Rolle', () => {
+  it('sendet nicht zwei Bilder an dieselbe Adresse (Kette hat Vorrang)', async () => {
+    const { WledOutput } = await import('../src/output/wled');
+    const sent: { host: string; n: number }[] = [];
+    const dev = { host: '10.0.0.9', name: 'WLED', maxMa: 50000, ledMa: 55 };
+    const out = new WledOutput((host, rgb) => sent.push({ host, n: rgb.length / 3 }), () => ({ strip: dev, discs: { ...dev } }));
+    out.push(new Uint8Array(348 * 3).fill(10), { time: 1000 });
+    expect(sent).toEqual([{ host: '10.0.0.9', n: 300 }]);
+  });
+});
