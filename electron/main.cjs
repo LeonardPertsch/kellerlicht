@@ -42,7 +42,16 @@ ipcMain.handle('wled:discover', async () => {
   return infos;
 });
 ipcMain.handle('wled:info', (_e, host) => wled.getInfo(host));
-ipcMain.handle('wled:configure', (_e, host, opts) => wled.configure(host, opts));
+ipcMain.handle('wled:configure', async (_e, host, opts) => {
+  // Während der ESP seinen LED-Ausgang neu aufbaut, keine Live-Bilder schicken.
+  if (!sender) sender = wled.createSender();
+  sender.pause(host, 30000);
+  try {
+    return await wled.configure(host, opts);
+  } finally {
+    sender.resume(host);
+  }
+});
 ipcMain.on('wled:send', (_e, host, rgb) => {
   if (!sender) sender = wled.createSender();
   sender.send(host, rgb instanceof Uint8Array ? rgb : new Uint8Array(rgb));

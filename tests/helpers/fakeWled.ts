@@ -2,8 +2,12 @@ import { createServer, type Server } from 'node:http';
 import dgram from 'node:dgram';
 import { createRequire } from 'node:module';
 
-/** Ein simuliertes WLED-Gerät: JSON-API über HTTP, DDP-Empfang über UDP, optional per mDNS sichtbar. */
-export async function startFakeWled(opts: { name: string; ddpPort: number; mdns?: boolean }) {
+/**
+ * Ein simuliertes WLED-Gerät: JSON-API über HTTP, DDP-Empfang über UDP, optional per mDNS sichtbar.
+ * deferBusMs: wie WLED ≥ 0.15 – ein neuer LED-Ausgang gilt erst nach dieser Zeit; ein Neustart vorher
+ * („rb“) verwirft ihn.
+ */
+export async function startFakeWled(opts: { name: string; ddpPort: number; mdns?: boolean; deferBusMs?: number }) {
   const cfg = {
     id: { name: opts.name, mdns: 'fake' },
     hw: { led: { total: 30, maxpwr: 850, ledma: 55, ins: [{ start: 0, len: 30, pin: [16], order: 0, type: 22 }] } },
@@ -11,6 +15,7 @@ export async function startFakeWled(opts: { name: string; ddpPort: number; mdns?
   const state: Record<string, unknown> = { on: false, bri: 128 };
   const posts: { path: string; body: unknown }[] = [];
   const packets: Buffer[] = [];
+  let pending: ReturnType<typeof setTimeout> | null = null;
 
   const http: Server = createServer((req, res) => {
     let data = '';
@@ -22,10 +27,26 @@ export async function startFakeWled(opts: { name: string; ddpPort: number; mdns?
       if (req.url === '/json/info') {
         res.end(JSON.stringify({ ver: '0.15.0', name: cfg.id.name, arch: 'esp32', mac: 'aabbccddeeff', leds: { count: cfg.hw.led.total, maxpwr: cfg.hw.led.maxpwr }, live: packets.length > 0 }));
       } else if (req.url === '/json/cfg') {
-        if (body) Object.assign(cfg, body);
+        if (body) {
+          const { hw, ...rest } = body as { hw?: typeof cfg.hw };
+          Object.assign(cfg, rest);
+          if (hw) {
+            if (opts.deferBusMs) {
+              if (pending) clearTimeout(pending);
+              pending = setTimeout(() => {
+                cfg.hw = hw;
+                pending = null;
+              }, opts.deferBusMs);
+            } else cfg.hw = hw;
+          }
+        }
         res.end(JSON.stringify(body ? { success: true } : cfg));
       } else if (req.url === '/json/state') {
         if (body) Object.assign(state, body);
+        if (body && (body as { rb?: boolean }).rb && pending) {
+          clearTimeout(pending); // Neustart vor dem Übernehmen: Änderung verloren
+          pending = null;
+        }
         res.end(JSON.stringify(body ? { success: true } : state));
       } else {
         res.statusCode = 404;
@@ -55,6 +76,7 @@ export async function startFakeWled(opts: { name: string; ddpPort: number; mdns?
     posts,
     packets,
     async stop() {
+      if (pending) clearTimeout(pending);
       bonjour?.destroy();
       udp.close();
       await new Promise((r) => http.close(r));

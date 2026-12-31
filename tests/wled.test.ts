@@ -88,13 +88,37 @@ describe('mit einem simulierten WLED-Gerät', () => {
     expect(info).toMatchObject({ name: 'WLED-Test', version: '0.15.0', ledCount: 30, maxMa: 850 });
   });
 
-  it('richtet das Gerät ein: Name, LED-Anzahl, Strom, Helligkeit, Neustart', async () => {
-    await wled.configure(dev.host, { name: 'Kellerlicht Teller', ledCount: 48, maxMa: 1200, ledMa: 55 });
+  it('richtet das Gerät ein: Name, LED-Anzahl, Strom, Helligkeit – ohne Neustart', async () => {
+    await wled.configure(dev.host, { name: 'Kellerlicht Teller', ledCount: 48, maxMa: 1200, ledMa: 55 }, { pollMs: 20 });
     expect(dev.cfg.id.name).toBe('Kellerlicht Teller');
     expect(dev.cfg.hw.led.total).toBe(48);
     expect(dev.cfg.hw.led.maxpwr).toBe(1200);
     expect(dev.cfg.hw.led.ins[0]).toMatchObject({ len: 48, pin: [16], maxpwr: 1200 });
-    expect(dev.state).toMatchObject({ on: true, bri: 255, rb: true });
+    expect(dev.state).toMatchObject({ on: true, bri: 255 });
+    expect(dev.state.rb).toBeUndefined();
+  });
+
+  it('WLED 16: wartet, bis der ESP die neue LED-Zahl übernommen hat (und startet ihn nicht vorher neu)', async () => {
+    const slow = await startFakeWled({ name: 'WLED', ddpPort: TEST_DDP_PORT + 2, deferBusMs: 400 });
+    try {
+      await wled.configure(slow.host, { name: 'Kellerlicht Kette', ledCount: 300, maxMa: 3000, ledMa: 55 }, { pollMs: 50 });
+      expect(slow.cfg.hw.led.total).toBe(300);
+      expect(slow.cfg.hw.led.ins[0].len).toBe(300);
+      expect(slow.state).toMatchObject({ seg: [{ id: 0, start: 0, stop: 300 }] });
+    } finally {
+      await slow.stop();
+    }
+  });
+
+  it('meldet einen Fehler, wenn der ESP die LED-Zahl nicht übernimmt', async () => {
+    const stuck = await startFakeWled({ name: 'WLED', ddpPort: TEST_DDP_PORT + 3, deferBusMs: 60000 });
+    try {
+      await expect(
+        wled.configure(stuck.host, { name: 'Kellerlicht Kette', ledCount: 300, maxMa: 3000, ledMa: 55 }, { waitMs: 300, pollMs: 50 }),
+      ).rejects.toThrow(/nicht übernommen/);
+    } finally {
+      await stuck.stop();
+    }
   });
 
   it('sendet ein LED-Bild per DDP', async () => {

@@ -76,12 +76,18 @@ function discover(timeoutMs = 2500) {
   });
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 /**
  * Gerät für Kellerlicht einrichten: Name, LED-Anzahl (erster Ausgang), Strombegrenzung,
- * Helligkeit auf 100 % (sonst dimmt WLED die Live-Daten), danach Neustart.
+ * Helligkeit auf 100 % (sonst dimmt WLED die Live-Daten).
+ *
+ * Ab WLED 0.15 wird ein geänderter LED-Ausgang erst in der nächsten Runde der Hauptschleife aufgebaut
+ * und danach gespeichert. Ein sofortiger Neustart (wie früher) verwirft die Änderung – deshalb hier
+ * kein Neustart, sondern warten, bis der ESP die neue LED-Zahl meldet.
  */
-async function configure(host, { name, ledCount, maxMa, ledMa = 55 }) {
-  const cfg = await httpJson(host, '/json/cfg');
+async function configure(host, { name, ledCount, maxMa, ledMa = 55 }, { waitMs = 15000, pollMs = 750 } = {}) {
+  const cfg = await httpJson(host, '/json/cfg', undefined, 4000);
   const led = cfg.hw?.led ?? {};
   const ins = Array.isArray(led.ins) && led.ins.length ? led.ins.map((b) => ({ ...b })) : [{ start: 0, len: ledCount, pin: [2], order: 0, type: 22 }];
   ins[0] = { ...ins[0], start: 0, len: ledCount, maxpwr: maxMa, ledma: ledMa };
@@ -89,10 +95,26 @@ async function configure(host, { name, ledCount, maxMa, ledMa = 55 }) {
     id: { ...(cfg.id ?? {}), name },
     hw: { led: { ...led, total: ledCount, maxpwr: maxMa, ledma: ledMa, ins } },
   };
-  await httpJson(host, '/json/cfg', patch);
-  await httpJson(host, '/json/state', { on: true, bri: 255 });
-  // Neustart, damit der geänderte LED-Ausgang sicher übernommen wird (dauert ein paar Sekunden).
-  await httpJson(host, '/json/state', { rb: true }).catch(() => {});
+  await httpJson(host, '/json/cfg', patch, 6000);
+  // Warten, bis der ESP die neue LED-Zahl übernommen hat (er ist dabei kurz beschäftigt).
+  const until = Date.now() + waitMs;
+  let applied = false;
+  while (Date.now() < until) {
+    await sleep(pollMs);
+    try {
+      const led = (await httpJson(host, '/json/cfg', undefined, 2000)).hw?.led ?? {};
+      if (led.total === ledCount && led.ins?.[0]?.len === ledCount) {
+        applied = true;
+        break;
+      }
+    } catch {
+      // gerade nicht erreichbar (baut den Ausgang neu auf) – weiter warten
+    }
+  }
+  if (!applied) throw new Error(`Der ESP hat die LED-Zahl nicht übernommen (soll ${ledCount}).`);
+  // Zeit zum Speichern lassen, dann Segment auf die volle Länge und volle Helligkeit.
+  await sleep(1500);
+  await httpJson(host, '/json/state', { on: true, bri: 255, seg: [{ id: 0, start: 0, stop: ledCount }] }).catch(() => {});
   return { ok: true };
 }
 
@@ -121,8 +143,17 @@ function createSender(port = DDP_PORT) {
   const socket = dgram.createSocket('udp4');
   socket.on('error', () => {});
   const seqs = new Map();
+  const paused = new Map();
   return {
+    /** Senden an ein Gerät kurz aussetzen (z. B. während es umkonfiguriert wird). */
+    pause(host, ms) {
+      paused.set(host, Date.now() + ms);
+    },
+    resume(host) {
+      paused.delete(host);
+    },
     send(host, rgb) {
+      if ((paused.get(host) ?? 0) > Date.now()) return;
       const seq = ((seqs.get(host) ?? 0) % 15) + 1;
       seqs.set(host, seq);
       for (const p of ddpPackets(rgb, seq)) socket.send(p, port, udpHost(host));

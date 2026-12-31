@@ -66,9 +66,10 @@ function RoleCard({ role }: { role: Role }) {
     try {
       await b.configure(dev.host, { name: text.wledName, ledCount: out.count, maxMa: dev.maxMa, ledMa: dev.ledMa });
       setDevice(role, { ...dev, name: text.wledName });
-      setMsg('Gespeichert – der ESP startet kurz neu.');
-    } catch {
-      setMsg('Nicht erreichbar. IP und WLAN prüfen.');
+      setMsg(`Gespeichert – ${out.count} LEDs auf dem ESP.`);
+    } catch (e) {
+      const m = e instanceof Error ? e.message : '';
+      setMsg(/übernommen/.test(m) ? m.replace(/^.*?: /, '') : 'Nicht erreichbar. IP und WLAN prüfen.');
     }
   };
 
