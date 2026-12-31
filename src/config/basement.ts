@@ -85,7 +85,8 @@ export const DJ_TABLE = {
  * Reihe; LED-Reihenfolge von links nach rechts, so wie die Ringe per Daten-Kette verbunden sind.
  */
 export const DISCS = {
-  ledsPerDisc: 12,
+  /** Joycabin-Ringe: 16 LEDs je Ring (nachgezählt). */
+  ledsPerDisc: 16,
   /** Durchmesser der Teller (Schale) in Metern. */
   diameter: 0.4,
   /** Durchmesser des LED-Rings innen in der Schale – die Schale spiegelt sein Licht nach außen. */

@@ -5,6 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { LightEngine } from '../src/engine/engine';
 import { masterById } from '../src/engine/masterColor';
 import { PRESETS } from '../src/engine/presets';
+import { DISCS, STRIP } from '../src/config/basement';
 
 /** Die ES5-Engine für einfach.html (alte iPads) muss exakt dasselbe Bild rechnen wie die App. */
 describe('ES5-Engine (einfach.html)', () => {
@@ -19,7 +20,8 @@ describe('ES5-Engine (einfach.html)', () => {
   }, 60000);
 
   it('rechnet für alle Presets dasselbe LED-Bild wie die App', () => {
-    const app = new LightEngine(300, 4, 12);
+    const app = new LightEngine(STRIP.ledCount, DISCS.centers.length, DISCS.ledsPerDisc);
+    expect(K.LAYOUT).toEqual({ strip: STRIP.ledCount, discs: DISCS.centers.length, perDisc: DISCS.ledsPerDisc });
     const es5 = new K.LightEngine(K.LAYOUT.strip, K.LAYOUT.discs, K.LAYOUT.perDisc);
     for (const scene of PRESETS) {
       for (const beat of [0, 1.37, 7.9]) {

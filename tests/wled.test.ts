@@ -36,20 +36,20 @@ describe('Ausgabe an zwei Geräte', () => {
       discs: { host: '10.0.0.2', name: 'Teller', maxMa: 5000, ledMa: 55 },
     };
     const out = new WledOutput((host, rgb) => sent.push({ host, rgb }), () => devices);
-    const frame = new Uint8Array(348 * 3).fill(255);
+    const frame = new Uint8Array(364 * 3).fill(255);
     out.push(frame, { time: 1000 });
     expect(sent.map((s) => [s.host, s.rgb.length])).toEqual([
       ['10.0.0.1', 900],
-      ['10.0.0.2', 144],
+      ['10.0.0.2', 192],
     ]);
     expect(estimateMa(sent[0].rgb, 55)).toBeLessThanOrEqual(1000);
-    expect(sent[1].rgb[0]).toBe(255); // 48 LEDs weiß = 2740 mA < 5000
+    expect(sent[1].rgb[0]).toBe(255); // 64 LEDs weiß = 3620 mA < 5000
   });
 
   it('sendet höchstens 40 Bilder pro Sekunde', () => {
     let n = 0;
     const out = new WledOutput(() => n++, () => ({ strip: { host: 'x', name: 'x', maxMa: 9999, ledMa: 55 } }));
-    const frame = new Uint8Array(348 * 3);
+    const frame = new Uint8Array(364 * 3);
     for (let t = 0; t < 1000; t += 1000 / 120) out.push(frame, { time: t });
     expect(n).toBeGreaterThan(35);
     expect(n).toBeLessThanOrEqual(41);
@@ -151,7 +151,23 @@ describe('WledOutput: ein ESP, eine Rolle', () => {
     const sent: { host: string; n: number }[] = [];
     const dev = { host: '10.0.0.9', name: 'WLED', maxMa: 50000, ledMa: 55 };
     const out = new WledOutput((host, rgb) => sent.push({ host, n: rgb.length / 3 }), () => ({ strip: dev, discs: { ...dev } }));
-    out.push(new Uint8Array(348 * 3).fill(10), { time: 1000 });
+    out.push(new Uint8Array(364 * 3).fill(10), { time: 1000 });
     expect(sent).toEqual([{ host: '10.0.0.9', n: 300 }]);
+  });
+});
+
+describe('Teller: echte Ringe und Test', () => {
+  it('rechnet auf andere LED-Zahlen je Ring um und zeigt Testbilder', async () => {
+    const { toPhysical, testFrame } = await import('../src/output/discmap');
+    // 2 Teller à 4 LEDs in der App → echte Ringe mit 4 und 8 LEDs
+    const part = new Uint8Array([1, 0, 0, 2, 0, 0, 3, 0, 0, 4, 0, 0, 5, 0, 0, 6, 0, 0, 7, 0, 0, 8, 0, 0]);
+    const out = toPhysical(part, [4, 8], 4, new Uint8Array(12 * 3));
+    expect(Array.from(out).filter((_, i) => i % 3 === 0)).toEqual([1, 2, 3, 4, 5, 5, 6, 6, 7, 7, 8, 8]);
+    const ring = testFrame([16, 16, 16, 16], { kind: 'ring', disc: 3 }, new Uint8Array(64 * 3));
+    const lit = Array.from({ length: 64 }, (_, i) => ring[i * 3] > 0);
+    expect(lit.indexOf(true)).toBe(48);
+    expect(lit.filter(Boolean).length).toBe(16);
+    const led = testFrame([16, 16, 16, 16], { kind: 'led', index: 20 }, new Uint8Array(64 * 3));
+    expect(Array.from({ length: 64 }, (_, i) => led[i * 3] > 0).indexOf(true)).toBe(20);
   });
 });

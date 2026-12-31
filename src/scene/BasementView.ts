@@ -240,7 +240,7 @@ export class BasementView {
 
   /**
    * Die 4 Teller an der DJ-Wand (obere Wand im Grundriss = Welt z 0): metallische Schale,
-   * innen ein LED-Ring (12 LEDs, 10 cm), ein weicher Lichtschein in der Schale (die Reflexion) und je ein
+   * innen ein LED-Ring (16 LEDs, 10 cm), ein weicher Lichtschein in der Schale (die Reflexion) und je ein
    * Punktlicht, das Wand und Schale anleuchtet.
    */
   private buildDiscs() {

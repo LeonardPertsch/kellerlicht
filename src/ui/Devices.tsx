@@ -4,10 +4,11 @@ import { bridge, type Device, type Role, type WledInfo } from '../output/wled';
 import { wledOutput } from '../runtime';
 import { store, useStore } from '../state/store';
 import { RepeatButton } from './controls';
+import { MAX_DISC_LEDS, totalLeds } from '../output/discmap';
 
 const ROLE_TEXT: Record<Role, { title: string; leds: string; wledName: string }> = {
   strip: { title: 'LICHTERKETTE', leds: '300 LEDs', wledName: 'Kellerlicht Kette' },
-  discs: { title: 'TELLER', leds: '48 LEDs · 4 × 12', wledName: 'Kellerlicht Teller' },
+  discs: { title: 'TELLER', leds: '4 Ringe', wledName: 'Kellerlicht Teller' },
 };
 
 const setDevice = (role: Role, dev: Device | null) => store.set((s) => ({ devices: { ...s.devices, [role]: dev } }));
@@ -57,6 +58,8 @@ function RoleCard({ role }: { role: Role }) {
   const sameHost = !!dev && otherDev?.host === dev.host;
   const out = OUTPUTS.find((o) => o.id === role)!;
   const text = ROLE_TEXT[role];
+  const discLeds = useStore((s) => s.discLeds);
+  const expected = role === 'discs' ? totalLeds(discLeds) : out.count;
   const step = (d: number) => dev && setDevice(role, { ...dev, maxMa: Math.min(20000, Math.max(250, dev.maxMa + d)) });
 
   const save = async () => {
@@ -64,9 +67,9 @@ function RoleCard({ role }: { role: Role }) {
     if (!b || !dev) return;
     setMsg('Schreibe auf den ESP …');
     try {
-      await b.configure(dev.host, { name: text.wledName, ledCount: out.count, maxMa: dev.maxMa, ledMa: dev.ledMa });
+      await b.configure(dev.host, { name: text.wledName, ledCount: expected, maxMa: dev.maxMa, ledMa: dev.ledMa });
       setDevice(role, { ...dev, name: text.wledName });
-      setMsg(`Gespeichert – ${out.count} LEDs auf dem ESP.`);
+      setMsg(`Gespeichert – ${expected} LEDs auf dem ESP.`);
     } catch (e) {
       const m = e instanceof Error ? e.message : '';
       setMsg(/übernommen/.test(m) ? m.replace(/^.*?: /, '') : 'Nicht erreichbar. IP und WLAN prüfen.');
@@ -77,7 +80,7 @@ function RoleCard({ role }: { role: Role }) {
     <div className={`role-card ${dev ? 'set' : ''}`}>
       <div className="role-head">
         <b>{text.title}</b>
-        <small>{text.leds}</small>
+        <small>{role === 'discs' ? `${expected} LEDs · ${discLeds.join(' + ')}` : text.leds}</small>
       </div>
       {dev ? (
         <>
@@ -103,10 +106,10 @@ function RoleCard({ role }: { role: Role }) {
               {role === 'discs' ? ' Die Kette hat Vorrang, die Teller werden nicht gesendet.' : ''} Bei einer Rolle TRENNEN.
             </p>
           )}
-          {!sameHost && espLeds !== null && espLeds !== out.count && (
+          {!sameHost && espLeds !== null && espLeds !== expected && (
             <p className="role-warn">
-              Auf dem ESP sind {espLeds} LEDs eingestellt, hier {out.count} – nur {Math.min(espLeds, out.count)} leuchten.
-              AUF ESP SPEICHERN stellt {out.count} ein.
+              Auf dem ESP sind {espLeds} LEDs eingestellt, hier {expected} – nur {Math.min(espLeds, expected)} leuchten.
+              AUF ESP SPEICHERN stellt {expected} ein.
             </p>
           )}
           {stats?.limited && (
@@ -122,6 +125,7 @@ function RoleCard({ role }: { role: Role }) {
               +
             </RepeatButton>
           </div>
+          {role === 'discs' && <DiscSetup />}
           <div className="role-actions">
             <button className="btn" onClick={save}>
               AUF ESP SPEICHERN
@@ -135,6 +139,71 @@ function RoleCard({ role }: { role: Role }) {
       ) : (
         <p className="role-empty">Nicht zugeordnet – unten ein gefundenes Gerät wählen.</p>
       )}
+    </div>
+  );
+}
+
+/**
+ * Teller einrichten: echte LED-Zahl je Ring und ein Test zum Nachzählen (ein Ring ganz an oder eine
+ * einzelne LED). Leuchtet beim Test „Ring 4“ noch etwas von Ring 3, hat Ring 3 mehr LEDs als eingestellt.
+ */
+function DiscSetup() {
+  const discLeds = useStore((s) => s.discLeds);
+  const test = useStore((s) => s.discTest);
+  const total = totalLeds(discLeds);
+  const setTest = (discTest: typeof test) => store.set({ discTest });
+  const setCount = (d: number, delta: number) =>
+    store.set((s) => ({ discLeds: s.discLeds.map((n, i) => (i === d ? Math.min(MAX_DISC_LEDS, Math.max(1, n + delta)) : n)) }));
+  const ledIdx = test?.kind === 'led' ? test.index : 0;
+  // Test beenden, wenn das Fenster zugeht.
+  useEffect(() => () => store.set({ discTest: null }), []);
+  return (
+    <div className="disc-setup">
+      <span className="ma-label">LEDS JE TELLER (LINKS → RECHTS)</span>
+      <div className="disc-counts">
+        {discLeds.map((n, d) => (
+          <div key={d} className="disc-count">
+            <button className="btn" onClick={() => setCount(d, -1)}>
+              −
+            </button>
+            <span>
+              <small>{d + 1}</small>
+              {n}
+            </span>
+            <button className="btn" onClick={() => setCount(d, 1)}>
+              +
+            </button>
+          </div>
+        ))}
+      </div>
+      <span className="ma-label">TEST · RING EINZELN</span>
+      <div className="disc-tests">
+        {discLeds.map((_, d) => (
+          <button
+            key={d}
+            className={`btn ${test?.kind === 'ring' && test.disc === d ? 'on' : ''}`}
+            onClick={() => setTest(test?.kind === 'ring' && test.disc === d ? null : { kind: 'ring', disc: d })}
+          >
+            RING {d + 1}
+          </button>
+        ))}
+      </div>
+      <span className="ma-label">TEST · LED ZÄHLEN (ÜBER ALLE RINGE)</span>
+      <div className="disc-tests">
+        <RepeatButton className="btn" onStep={() => setTest({ kind: 'led', index: Math.max(0, ledIdx - 1) })}>
+          ◀
+        </RepeatButton>
+        <button className={`btn ${test?.kind === 'led' ? 'on' : ''}`} onClick={() => setTest(test?.kind === 'led' ? null : { kind: 'led', index: ledIdx })}>
+          LED {ledIdx + 1} / {total}
+        </button>
+        <RepeatButton className="btn" onStep={() => setTest({ kind: 'led', index: Math.min(total - 1, ledIdx + 1) })}>
+          ▶
+        </RepeatButton>
+        <button className="btn" onClick={() => setTest(null)} disabled={!test}>
+          TEST AUS
+        </button>
+      </div>
+      {test && <p className="role-msg">Test läuft – die Show ist für die Teller angehalten. Nach dem Ändern der Zahlen AUF ESP SPEICHERN.</p>}
     </div>
   );
 }

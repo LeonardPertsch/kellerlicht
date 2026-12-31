@@ -19,7 +19,13 @@ const wledBridge = bridge();
 export const wledOutput = wledBridge
   ? new WledOutput(
       (host, rgb) => wledBridge.send(host, rgb),
-      () => (store.get().outputOn ? store.get().devices : {}),
+      () => {
+        const s = store.get();
+        // Teller-Test läuft auch, wenn die Ausgabe aus ist – dann nur an den Teller-ESP.
+        return s.outputOn ? s.devices : s.discTest ? { discs: s.devices.discs } : {};
+      },
+      40,
+      { leds: () => store.get().discLeds, test: () => store.get().discTest },
     )
   : null;
 if (wledOutput) engine.addSink(wledOutput);

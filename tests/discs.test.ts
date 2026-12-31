@@ -3,17 +3,18 @@ import { DEFAULT_DISCS, DISC_MODES, type DiscSettings } from '../src/engine/disc
 import { LightEngine } from '../src/engine/engine';
 import { makeLayer } from '../src/engine/layers';
 import { builtinScenes } from '../src/engine/presets';
+import { DISCS, STRIP } from '../src/config/basement';
 
 const base = { bpm: 120, time: 0, master: 1, blackout: false, holdFlash: false, holdStrobe: false };
-const N = 300;
-const PER = 12;
+const N = STRIP.ledCount;
+const PER = DISCS.ledsPerDisc;
 const disc = (f: Uint8Array, d: number) => f.slice((N + d * PER) * 3, (N + (d + 1) * PER) * 3);
 const sum = (a: Uint8Array) => a.reduce((s, v) => s + v, 0);
 
 describe('Teller', () => {
-  it('LED-Bild hat 300 + 4 × 12 LEDs', () => {
+  it('LED-Bild hat 300 + 4 × 16 LEDs', () => {
     const e = new LightEngine(N, 4, PER);
-    expect(e.render({ ...base, beat: 0, layers: [] }).length).toBe(348 * 3);
+    expect(e.render({ ...base, beat: 0, layers: [] }).length).toBe((300 + 4 * 16) * 3);
   });
 
   it('jeder Modus bleibt im Wertebereich', () => {

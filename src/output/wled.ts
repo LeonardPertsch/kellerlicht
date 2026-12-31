@@ -2,6 +2,7 @@ import { OUTPUTS } from '../config/basement';
 import type { LedSink } from '../engine/output';
 import { slice } from '../engine/output';
 import { limitCurrent } from './current';
+import { testFrame, toPhysical, totalLeds, type DiscTest } from './discmap';
 
 /** Was die App über ein WLED-Gerät weiß (vom Hauptprozess geliefert). */
 export interface WledInfo {
@@ -64,11 +65,26 @@ export class WledOutput implements LedSink {
   private statsAt = 0;
   private listeners = new Set<() => void>();
 
+  private phys: Uint8Array | null = null;
+
   constructor(
     private readonly send: (host: string, rgb: Uint8Array) => void,
     private readonly getDevices: () => Partial<Record<Role, Device | null>>,
     private readonly maxFps = 40,
+    /** Echte LED-Zahl je Teller und ein laufender Teller-Test (nur für den Teller-Ausgang). */
+    private readonly discs: { leds?: () => readonly number[]; test?: () => DiscTest | null } = {},
   ) {}
+
+  /** Teller-Abschnitt in die echte Ring-Belegung umrechnen (oder Testbild). */
+  private discPart(part: Uint8Array, perDisc: number): Uint8Array {
+    const counts = this.discs.leds?.() ?? [];
+    const test = this.discs.test?.() ?? null;
+    const plain = counts.length * perDisc * 3 === part.length && counts.every((n) => n === perDisc);
+    if (!counts.length || (plain && !test)) return part;
+    const len = totalLeds(counts) * 3;
+    if (!this.phys || this.phys.length !== len) this.phys = new Uint8Array(len);
+    return test ? testFrame(counts, test, this.phys) : toPhysical(part, counts, perDisc, this.phys);
+  }
 
   push(frame: Uint8Array, info: { time: number }) {
     if (info.time - this.last < 1000 / this.maxFps - 1) return;
@@ -82,7 +98,11 @@ export class WledOutput implements LedSink {
       // (die Teller lägen über den ersten 48 LEDs der Kette). Die Kette hat Vorrang.
       if (used.has(dev.host)) continue;
       used.add(dev.host);
-      const part = slice(frame, out);
+      let part = slice(frame, out);
+      if (out.id === 'discs') {
+        const n = this.discs.leds?.().length ?? 0;
+        if (n) part = this.discPart(part, out.count / n);
+      }
       let buf = this.bufs.get(out.id);
       if (!buf || buf.length !== part.length) this.bufs.set(out.id, (buf = new Uint8Array(part.length)));
       const r = limitCurrent(part, dev.maxMa, dev.ledMa, buf);

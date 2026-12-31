@@ -3,7 +3,7 @@ import { safeDivision, strobeOn } from './safety';
 import type { RGB } from './types';
 
 /**
- * Die 4 Teller an der DJ-Wand: je ein Ring aus 12 LEDs, in einer Reihe über dem Pult.
+ * Die 4 Teller an der DJ-Wand: je ein LED-Ring (16 LEDs, siehe DISCS), in einer Reihe über dem Pult.
  * Reihenfolge im LED-Bild nach den 300 Strip-LEDs: Teller 0 ganz links … Teller 3 ganz rechts
  * (so sind sie auch per Daten-Kette verbunden); im Ring LED 0 oben (12 Uhr), dann im Uhrzeigersinn.
  */

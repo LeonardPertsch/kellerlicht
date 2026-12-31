@@ -1,3 +1,4 @@
+import { DEFAULT_DISC_LEDS, sanitizeDiscLeds, type DiscTest } from '../output/discmap';
 import type { DiscFlash } from '../engine/discflash';
 import { useSyncExternalStore } from 'react';
 import { cloneLayers, sanitizeLayers } from '../engine/layers';
@@ -44,6 +45,10 @@ export interface AppState {
   discFlash: DiscFlash | null;
   /** Zugeordnete WLED-Geräte (ESP32) je Ausgang. */
   devices: { strip: Device | null; discs: Device | null };
+  /** Echte LED-Zahl je Teller (Ringe können mehr/weniger als 12 haben). */
+  discLeds: number[];
+  /** Teller-Test im Geräte-Fenster (nicht gespeichert). */
+  discTest: DiscTest | null;
   /** An die Geräte senden (an/aus). */
   outputOn: boolean;
   /** Fernbedienung über die Webseite: Adresse der Kellerlicht-Seite, an/aus. */
@@ -128,6 +133,8 @@ function load(): AppState {
     fadeAt: 0,
     discs: raw.discs ? sanitizeDiscs(raw.discs) : { ...DEFAULT_DISCS },
     devices: readDevices(raw.devices),
+    discLeds: raw.discLeds ? sanitizeDiscLeds(raw.discLeds) : [...DEFAULT_DISC_LEDS],
+    discTest: null,
     outputOn: raw.outputOn !== false,
     remote: readRemote(raw.remote),
     preview3d: raw.preview3d !== false,
@@ -140,11 +147,11 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
 export function flush() {
   clearTimeout(saveTimer);
-  const { layers, own, master, bpm, active, dirty, masterColor, preview3d, discs, devices, outputOn, remote } = state;
-  saveRaw({ version: 2, presetSet: 2, layers, own, master, bpm, active, dirty, masterColor, preview3d, discs, devices, outputOn, remote: { ...remote, v: 2 } });
+  const { layers, own, master, bpm, active, dirty, masterColor, preview3d, discs, devices, discLeds, outputOn, remote } = state;
+  saveRaw({ version: 2, presetSet: 2, layers, own, master, bpm, active, dirty, masterColor, preview3d, discs, devices, discLeds, outputOn, remote: { ...remote, v: 2 } });
 }
 
-const PERSISTED: (keyof AppState)[] = ['layers', 'own', 'master', 'bpm', 'active', 'dirty', 'masterColor', 'preview3d', 'discs', 'devices', 'outputOn', 'remote'];
+const PERSISTED: (keyof AppState)[] = ['layers', 'own', 'master', 'bpm', 'active', 'dirty', 'masterColor', 'preview3d', 'discs', 'devices', 'discLeds', 'outputOn', 'remote'];
 
 export const store = {
   get: () => state,
